@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Simulator — Mô phỏng hội thoại Messenger</title>
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/phone-base.css">
+  <link rel="stylesheet" href="css/os-ios.css">
+  <link rel="stylesheet" href="css/os-android.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/keyboard.css">
+
+  <!-- Thứ tự nạp script bắt buộc (thuần offline, không ES Module) -->
+  <script defer src="libs/html-to-image.js"></script>
+  <script defer src="js/assets_manifest.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/emoji.js"></script>
+  <script defer src="js/themes.js"></script>
+  <script defer src="js/demos.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/script-parser.js"></script>
+  <script defer src="js/ai-gen.js"></script>
+  <script defer src="js/render.js"></script>
+  <script defer src="js/export.js"></script>
+  <script defer src="js/controls.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body data-mobile-view="editor">
+  <div class="app-shell">
+    <!-- CỘT TRÁI: BẢNG ĐIỀU KHIỂN -->
+    <aside class="editor-pane" aria-label="Bảng điều khiển">
+      <header class="app-topbar">
+        <div class="app-brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.14.26.35.27.57l.05 1.78c.02.57.61.93 1.13.7l1.98-.87c.17-.08.36-.09.54-.04.91.25 1.88.39 2.89.39 5.64 0 10-4.13 10-9.7S17.64 2 12 2zm5.98 7.5-2.93 4.65c-.47.74-1.47.92-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.93-4.65c.47-.74 1.47-.92 2.17-.4l2.34 1.75c.21.16.51.16.72 0l3.16-2.4c.42-.32.97.18.69.63z"/>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <strong>Chat Simulator</strong>
+            <span class="brand-badge">Pha 5</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btn-open-demos">Mẫu thử</button>
+          <button type="button" class="btn btn-ghost" id="btn-open-json">Lưu/Mở JSON</button>
+          <button type="button" class="btn btn-danger-ghost" id="btn-reset-app">Reset</button>
+          <button type="button" class="btn btn-primary" id="btn-goto-export">Xuất ảnh</button>
+        </div>
+      </header>
+
+      <!-- Thanh 5 Tab -->
+      <nav class="tab-bar" role="tablist" aria-label="Danh mục cài đặt">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="compose">1. Soạn tin</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="device">2. Máy &amp; Pin</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="header">3. Header</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="theme">4. Theme</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="bottom">5. Đáy &amp; Xuất</button>
+      </nav>
+
+      <!-- Nội dung 5 Tab -->
+      <div class="tab-content-scroll" id="tab-content-scroll">
+        <!-- Bảng chỉnh sửa nhanh khi click trực tiếp tin nhắn trên màn hình (Pha 5) -->
+        <section class="quick-edit-panel is-hidden" id="quick-edit-panel" aria-label="Bảng chỉnh sửa nhanh tin nhắn"></section>
+
+        <!-- TAB 1: SOẠN TIN (PHA 1 TRỌNG TÂM) -->
+        <section class="tab-panel is-active" id="tab-compose" data-panel="compose">
+          <!-- Khối Chế độ Chat & Bộ Emoji -->
+          <div class="control-card">
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label">Chế độ hội thoại</label>
+                <div class="segmented" id="chat-type-switch" role="group" aria-label="Chế độ hội thoại">
+                  <button type="button" class="seg-btn is-active" data-chat-type="direct">Chat 1–1</button>
+                  <button type="button" class="seg-btn" data-chat-type="group">Nhóm chat</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="emoji-style-select">Bộ Emoji</label>
+                <select id="emoji-style-select" class="select-input">
+                  <option value="auto">Tự động (Auto)</option>
+                  <option value="apple">Apple (iOS)</option>
+                  <option value="google">Google (Android)</option>
+                  <option value="system">Hệ thống (Unicode)</option>
+                </select>
+                <div id="emoji-load-warning" class="field-warning is-hidden" role="status">
+                  Không tải được ảnh Emoji ngoài (đang dùng Unicode hệ thống).
+                </div>
+              </div>
+            </div>
+
+            <!-- Tên đoạn chat nhanh -->
+            <div class="field-group mt-10">
+              <label class="field-label" for="quick-chat-name" id="quick-chat-name-label">Tên đối phương</label>
+              <input type="text" id="quick-chat-name" class="text-input" placeholder="Nhập tên hiển thị trên thanh tiêu đề...">
+            </div>
+          </div>
+
+          <!-- Khối Quản lý thành viên (chỉ hiện khi chế độ Nhóm chat) -->
+          <div class="control-card is-hidden" id="group-members-card">
+            <div class="card-head">
+              <h3 class="card-title">Thành viên nhóm</h3>
+              <span class="card-hint" id="group-member-count">2 thành viên</span>
+            </div>
+            <div id="participants-list" class="participants-list"></div>
+            <div class="add-member-row">
+              <input type="text" id="new-member-name" class="text-input" placeholder="Thêm tên thành viên mới...">
+              <button type="button" class="btn btn-secondary" id="btn-add-member">+ Thêm</button>
+            </div>
+          </div>
+
+          <!-- Khối Thanh soạn nhanh (Pha 1 + Pha 4) -->
+          <div class="control-card composer-card">
+            <div class="card-head">
+              <h3 class="card-title">Soạn tin nhắn</h3>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-open-script-modal">Nhập kịch bản</button>
+                <span class="shortcut-hint" title="Enter: Gửi ngay | Shift+Enter: Xuống dòng | Tab hoặc Ctrl+Space: Đảo vai">
+                  Enter: Gửi · Tab: Đảo vai
+                </span>
+              </div>
+            </div>
+
+            <!-- Chọn loại tin cần soạn -->
+            <div class="composer-type-bar" id="composer-type-bar" role="group" aria-label="Loại tin nhắn">
+              <button type="button" class="composer-type-btn is-active" data-composer-type="text">Văn bản</button>
+              <button type="button" class="composer-type-btn" data-composer-type="image">Ảnh / Album</button>
+              <button type="button" class="composer-type-btn" data-composer-type="sticker">Sticker</button>
+              <button type="button" class="composer-type-btn" data-composer-type="voice">Thoại</button>
+              <button type="button" class="composer-type-btn" data-composer-type="call">Cuộc gọi</button>
+              <button type="button" class="composer-type-btn" data-composer-type="unsent">Thu hồi</button>
+              <button type="button" class="composer-type-btn" data-composer-type="meta">Mốc &amp; Hệ thống</button>
+            </div>
+
+            <!-- Chip chọn người gửi khi ở chế độ Nhóm -->
+            <div class="sender-chips is-hidden" id="group-sender-chips" aria-label="Chọn người gửi trong nhóm"></div>
+
+            <div class="active-sender-bar" id="active-sender-bar">
+              <span>Vai đang chọn (khi bấm <kbd>Enter</kbd> hoặc chọn Sticker):</span>
+              <strong id="active-sender-badge" class="sender-badge is-me">Tôi</strong>
+            </div>
+
+            <!-- 1) SOẠN VĂN BẢN -->
+            <div class="composer-subpanel is-active" id="composer-panel-text" data-composer-panel="text">
+              <textarea
+                id="composer-input"
+                class="composer-textarea"
+                rows="3"
+                placeholder="Nhập nội dung tin nhắn... (Hỗ trợ link, SĐT, @Tag và 1–3 Emoji tự phóng to)"
+              ></textarea>
+
+              <div class="composer-options">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="opt-break-group">
+                  <span>Tách cụm riêng</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="opt-disable-big-emoji">
+                  <span>Giữ khung nền 1–3 Emoji</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="opt-is-forwarded">
+                  <span>Nhãn "Đã chuyển tiếp"</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2) SOẠN ẢNH / ALBUM (1–6 ẢNH) -->
+            <div class="composer-subpanel" id="composer-panel-image" data-composer-panel="image">
+              <div class="avatar-dropzone" id="img-msg-dropzone" tabindex="0">
+                <div class="avatar-drop-body">
+                  <div class="avatar-drop-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-upload-msg-images">Chọn 1–6 ảnh</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-msg-images">Xóa ảnh chọn</button>
+                    <input type="file" id="msg-images-file-input" accept="image/*" multiple class="is-hidden">
+                  </div>
+                  <div class="field-note">Kéo thả hoặc nhấn <strong>Ctrl + V</strong> để dán từng ảnh vào album (tối đa 6 ảnh, giữ nguyên <code>.gif</code> &amp; nền trong suốt).</div>
+                </div>
+              </div>
+
+              <div id="staged-images-grid" class="staged-images-grid is-hidden"></div>
+
+              <div class="card-row">
+                <div class="range-field">
+                  <div class="range-head">
+                    <label class="field-label" for="img-max-width">Độ rộng ảnh/album</label>
+                    <span class="range-val" id="img-max-width-val">64%</span>
+                  </div>
+                  <input type="range" id="img-max-width" class="range-input" min="35" max="75" value="64">
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="img-extra-count">Lớp phủ +N ở ảnh cuối (0 = ẩn)</label>
+                  <input type="number" id="img-extra-count" class="text-input" min="0" max="999" value="0">
+                </div>
+              </div>
+
+              <div class="composer-options">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="img-show-forward">
+                  <span>Hiện nút Chuyển tiếp (↪)</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="img-is-forwarded">
+                  <span>Nhãn "Đã chuyển tiếp"</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="img-break-group">
+                  <span>Tách cụm riêng</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 3) SOẠN STICKER (KHO ASSETS_MANIFEST + DÁN/TẢI LẺ) -->
+            <div class="composer-subpanel" id="composer-panel-sticker" data-composer-panel="sticker">
+              <div class="field-group">
+                <label class="field-label">Kho Sticker (bấm là gửi ngay theo vai đang chọn)</label>
+                <div id="sticker-pack-tabs" class="sticker-pack-tabs"></div>
+                <div id="sticker-warehouse-grid" class="sticker-warehouse-grid is-hidden"></div>
+                <div id="sticker-warehouse-empty" class="field-note">
+                  Kho Sticker đang trống. Thả ảnh (<code>.png</code>, <code>.webp</code>, <code>.gif</code>) vào <code>assets/stickers/meo/</code> rồi nháy đúp <code>cap_nhat_kho.bat</code> và tải lại trang.
+                </div>
+              </div>
+
+              <div class="avatar-dropzone" id="sticker-single-dropzone" tabindex="0">
+                <div class="sticker-single-preview" id="sticker-single-preview">Trống</div>
+                <div class="avatar-drop-body">
+                  <div class="avatar-drop-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-upload-sticker">Tải sticker lẻ</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-sticker">Xóa</button>
+                    <input type="file" id="sticker-file-input" accept="image/*" class="is-hidden">
+                  </div>
+                  <div class="field-note">Kéo thả hoặc nhấn <strong>Ctrl + V</strong> để dán sticker lẻ (giữ nguyên nền trong suốt &amp; GIF động).</div>
+                </div>
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="sticker-size">Kích thước Sticker</label>
+                  <span class="range-val" id="sticker-size-val">125px</span>
+                </div>
+                <input type="range" id="sticker-size" class="range-input" min="80" max="180" value="125">
+              </div>
+
+              <div class="composer-options">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="sticker-show-forward">
+                  <span>Hiện nút Chuyển tiếp (mặc định bật cho đối phương)</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="sticker-is-forwarded">
+                  <span>Nhãn "Đã chuyển tiếp"</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 4) SOẠN TIN NHẮN THOẠI (VOICE) -->
+            <div class="composer-subpanel" id="composer-panel-voice" data-composer-panel="voice">
+              <div class="field-group">
+                <label class="field-label" for="voice-duration-input">Thời lượng tin thoại</label>
+                <div class="inline-input-row">
+                  <input type="text" id="voice-duration-input" class="text-input" maxlength="8" value="0:14" placeholder="0:14">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-reroll-voice-wave">Đổi sóng âm</button>
+                </div>
+                <div class="chip-toggle-row" id="voice-duration-presets" style="margin-top: 4px;">
+                  <button type="button" class="chip-btn" data-voice-dur="0:05">0:05</button>
+                  <button type="button" class="chip-btn" data-voice-dur="0:14">0:14</button>
+                  <button type="button" class="chip-btn" data-voice-dur="0:42">0:42</button>
+                  <button type="button" class="chip-btn" data-voice-dur="1:20">1:20</button>
+                </div>
+              </div>
+
+              <div class="voice-preview-strip" aria-label="Xem trước dải sóng âm">
+                <span class="field-note" style="flex-shrink:0;">Sóng âm:</span>
+                <div class="voice-preview-bars" id="voice-preview-bars"></div>
+              </div>
+
+              <div class="composer-options">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="voice-is-forwarded">
+                  <span>Nhãn "Đã chuyển tiếp"</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="voice-break-group">
+                  <span>Tách cụm riêng</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 5) SOẠN THẺ CUỘC GỌI (CALL) -->
+            <div class="composer-subpanel" id="composer-panel-call" data-composer-panel="call">
+              <div class="card-row">
+                <div class="field-group">
+                  <label class="field-label">Loại cuộc gọi</label>
+                  <div class="segmented" id="call-type-switch">
+                    <button type="button" class="seg-btn is-active" data-call-type="audio">Gọi thoại</button>
+                    <button type="button" class="seg-btn" data-call-type="video">Gọi video</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="call-duration-input">Dòng phụ / Thời lượng</label>
+                  <input type="text" id="call-duration-input" class="text-input" maxlength="32" value="12 phút" placeholder="12 phút / Nhấn để gọi lại">
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Trạng thái cuộc gọi</label>
+                <div class="segmented seg-3" id="call-status-switch">
+                  <button type="button" class="seg-btn is-active" data-call-status="ended">Đã kết thúc</button>
+                  <button type="button" class="seg-btn" data-call-status="missed">Cuộc gọi nhỡ</button>
+                  <button type="button" class="seg-btn" data-call-status="cancelled">Đã hủy</button>
+                </div>
+              </div>
+
+              <div class="composer-options">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="call-show-callback" checked>
+                  <span>Hiện nút "GỌI LẠI"</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="call-is-forwarded">
+                  <span>Nhãn "Đã chuyển tiếp"</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="call-break-group">
+                  <span>Tách cụm riêng</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 6) SOẠN TIN THU HỒI (UNSENT) -->
+            <div class="composer-subpanel" id="composer-panel-unsent" data-composer-panel="unsent">
+              <div class="field-group">
+                <label class="field-label" for="unsent-custom-text">Nội dung thu hồi tùy chỉnh (để trống để tự điền theo người gửi)</label>
+                <input type="text" id="unsent-custom-text" class="text-input" placeholder='Mặc định: "Bạn / [Tên] đã thu hồi một tin nhắn"'>
+              </div>
+              <div class="composer-options">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="unsent-break-group">
+                  <span>Tách cụm riêng</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 7) MỐC THỜI GIAN, VẠCH CHƯA ĐỌC & THÔNG BÁO HỆ THỐNG -->
+            <div class="composer-subpanel" id="composer-panel-meta" data-composer-panel="meta">
+              <!-- Mốc thời gian 4 mẫu VN -->
+              <div class="meta-sub-card">
+                <h4 class="meta-sub-title">Mốc thời gian (4 mẫu chuẩn Việt Nam)</h4>
+                <div class="card-row">
+                  <div class="field-group">
+                    <label class="field-label" for="ts-date-input">Chọn ngày</label>
+                    <input type="date" id="ts-date-input" class="text-input">
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="ts-time-input">Chọn giờ</label>
+                    <input type="time" id="ts-time-input" class="text-input">
+                  </div>
+                </div>
+                <div class="chip-toggle-row" id="ts-format-presets">
+                  <button type="button" class="chip-btn" data-ts-format="hm">HH:mm</button>
+                  <button type="button" class="chip-btn" data-ts-format="dow_hm">TH X / CN LÚC HH:mm</button>
+                  <button type="button" class="chip-btn" data-ts-format="hm_dm">HH:mm D THG M</button>
+                  <button type="button" class="chip-btn" data-ts-format="dmy_hm">D THG M, YYYY LÚC H:mm</button>
+                </div>
+                <div class="inline-input-row">
+                  <input type="text" id="ts-text-input" class="text-input" placeholder="Nhập hoặc bấm mẫu ở trên (vd: 23:04 12 THG 12)">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-add-timestamp">+ Thêm mốc</button>
+                </div>
+              </div>
+
+              <!-- Vạch tin nhắn chưa đọc -->
+              <div class="meta-sub-card">
+                <h4 class="meta-sub-title">Vạch Tin nhắn chưa đọc</h4>
+                <div class="inline-input-row">
+                  <input type="text" id="unread-divider-text" class="text-input" value="Tin nhắn chưa đọc" placeholder="Tin nhắn chưa đọc">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-add-unread-divider">+ Chèn vạch</button>
+                </div>
+              </div>
+
+              <!-- Thông báo hệ thống 5 mẫu -->
+              <div class="meta-sub-card">
+                <h4 class="meta-sub-title">Thông báo hệ thống (5 mẫu nhanh)</h4>
+                <div class="chip-toggle-row" id="sys-notice-presets">
+                  <button type="button" class="chip-btn" data-sys-text="Minh Phúc đã đặt biệt danh cho bạn là Bé Mèo." data-sys-action="Đổi" data-sys-lock="0">Đặt biệt danh</button>
+                  <button type="button" class="chip-btn" data-sys-text="Bạn đã thay đổi chủ đề cuộc trò chuyện." data-sys-action="Thay đổi" data-sys-lock="0">Đổi chủ đề</button>
+                  <button type="button" class="chip-btn" data-sys-text="Bạn đã đặt cảm xúc nhanh thành ❤️." data-sys-action="Thay đổi" data-sys-lock="0">Đổi cảm xúc nhanh</button>
+                  <button type="button" class="chip-btn" data-sys-text="Các bạn đã được kết nối trên Messenger." data-sys-action="" data-sys-lock="0">Đã kết nối</button>
+                  <button type="button" class="chip-btn" data-sys-text="Tin nhắn và cuộc gọi được mã hóa đầu cuối." data-sys-action="Tìm hiểu thêm" data-sys-lock="1">Mã hóa E2EE 🔒</button>
+                </div>
+                <input type="text" id="sys-notice-text" class="text-input" placeholder="Nội dung thông báo hệ thống...">
+                <div class="inline-input-row">
+                  <input type="text" id="sys-notice-action" class="text-input" placeholder="Chữ nổi màu accent (vd: Đổi, Tìm hiểu thêm)">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-add-system-notice">+ Thêm thông báo</button>
+                </div>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="sys-notice-lock">
+                  <span>Hiển thị icon ổ khóa mã hóa đầu cuối (E2EE)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- KHỐI ĐÍNH KÈM TRẢ LỜI / TRÍCH DẪN (REPLY, GHI CHÚ, STORY) -->
+            <div id="reply-toggle-wrap" class="mt-10">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-reply-box">+ Đính kèm Trả lời / Trích dẫn (Ghi chú, Story, Ảnh)</button>
+
+              <div class="reply-composer-box is-hidden" id="reply-composer-box" tabindex="0">
+                <div class="reply-composer-head">
+                  <span>Đang đính kèm Trả lời / Trích dẫn</span>
+                  <button type="button" class="mgr-mini-btn is-danger" id="btn-clear-reply-draft">Hủy trích dẫn</button>
+                </div>
+
+                <div class="segmented seg-4" id="reply-mode-switch">
+                  <button type="button" class="seg-btn is-active" data-reply-mode="msg">Tin nhắn</button>
+                  <button type="button" class="seg-btn" data-reply-mode="note">Ghi chú</button>
+                  <button type="button" class="seg-btn" data-reply-mode="story">Story dọc</button>
+                  <button type="button" class="seg-btn" data-reply-mode="custom">Tự do</button>
+                </div>
+
+                <div class="chip-toggle-row" id="reply-label-presets">
+                  <button type="button" class="chip-btn" data-reply-label="Bạn đã trả lời tin nhắn" data-reply-preset-mode="msg">Trả lời tin nhắn</button>
+                  <button type="button" class="chip-btn" data-reply-label="Bạn đã trả lời chính mình" data-reply-preset-mode="msg">Trả lời chính mình</button>
+                  <button type="button" class="chip-btn" data-reply-label="Bạn đã trả lời ghi chú của họ" data-reply-preset-mode="note">Trả lời ghi chú</button>
+                  <button type="button" class="chip-btn" data-reply-label="Bạn đã trả lời tin của họ" data-reply-preset-mode="story">Trả lời tin (Story)</button>
+                </div>
+
+                <input type="text" id="reply-label-input" class="text-input" placeholder="Nhãn trích dẫn (vd: Bạn đã trả lời ghi chú của họ)">
+                <textarea id="reply-text-input" class="text-input" rows="2" placeholder="Nội dung trích dẫn (tự cắt ... tối đa 3 dòng)..."></textarea>
+
+                <div class="avatar-dropzone" id="reply-thumb-dropzone" tabindex="0">
+                  <div class="sticker-single-preview" id="reply-thumb-preview">Ảnh</div>
+                  <div class="avatar-drop-body">
+                    <div class="avatar-drop-actions">
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-upload-reply-thumb">Ảnh/Story thu nhỏ</button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-reply-thumb">Xóa ảnh</button>
+                      <input type="file" id="reply-thumb-file-input" accept="image/*" class="is-hidden">
+                    </div>
+                    <div class="field-note">Bấm vào khung này rồi nhấn <strong>Ctrl + V</strong> hoặc kéo thả để gắn ảnh/Story thu nhỏ.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2 nút gửi tức thì -->
+            <div class="composer-send-row" id="composer-send-row">
+              <button type="button" class="btn btn-send-other" id="btn-send-other">
+                <span aria-hidden="true">←</span>
+                <span id="btn-send-other-label">Gửi Đối phương</span>
+              </button>
+              <button type="button" class="btn btn-send-me" id="btn-send-me">
+                <span>Gửi Tôi</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Khối Trạng thái giao hàng cho tin cuối của Tôi (35B) -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Trạng thái tin cuối của Tôi</h3>
+              <span class="card-hint">Hiện nếu tin cuối của Tôi chưa gắn Đã xem</span>
+            </div>
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label" for="delivery-status-select">Trạng thái giao hàng</label>
+                <select id="delivery-status-select" class="select-input">
+                  <option value="none">Ẩn (Không hiện)</option>
+                  <option value="sending">Đang gửi...</option>
+                  <option value="sent">Đã gửi</option>
+                  <option value="delivered">Đã chuyển</option>
+                  <option value="failed">Không thể gửi (Đỏ)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Kiểu hiển thị</label>
+                <div class="segmented" id="delivery-style-switch">
+                  <button type="button" class="seg-btn is-active" data-delivery-style="text">Kiểu chữ</button>
+                  <button type="button" class="seg-btn" data-delivery-style="icon">Kiểu icon (✓)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Danh sách tin nhắn đã gửi (Reaction, Đã xem, Trả lời, Tách cụm, Chuyển tiếp, Xóa) -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Danh sách tin nhắn</h3>
+              <span class="card-hint" id="message-count-label">0 tin nhắn</span>
+            </div>
+            <div id="message-manager-list" class="message-manager-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: MÁY & PIN (PHA 2) -->
+        <section class="tab-panel" id="tab-device" data-panel="device">
+          <!-- Khối Hệ điều hành & Khung máy -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Hệ điều hành &amp; Khung máy</h3>
+              <span class="card-hint" id="device-dim-badge">390 × 844 px</span>
+            </div>
+
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label">Hệ điều hành (1 chạm)</label>
+                <div class="segmented" id="os-switch" role="group" aria-label="Chọn hệ điều hành">
+                  <button type="button" class="seg-btn is-active" data-os-pick="ios">iOS</button>
+                  <button type="button" class="seg-btn" data-os-pick="android">Android</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Chế độ chiều cao</label>
+                <div class="segmented" id="scroll-mode-switch" role="group" aria-label="Chế độ chiều cao màn hình">
+                  <button type="button" class="seg-btn is-active" data-scroll-mode="fixed">Khóa 1 màn</button>
+                  <button type="button" class="seg-btn" data-scroll-mode="auto">Giãn dài</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label">Kích thước màn hình chuẩn</label>
+              <div class="segmented seg-3" id="device-preset-switch" role="group" aria-label="Preset kích thước máy">
+                <button type="button" class="seg-btn is-active" data-device-preset="iphone_std">
+                  iPhone chuẩn
+                  <span class="seg-sub">390 × 844</span>
+                </button>
+                <button type="button" class="seg-btn" data-device-preset="iphone_max">
+                  iPhone Max
+                  <span class="seg-sub">430 × 932</span>
+                </button>
+                <button type="button" class="seg-btn" data-device-preset="android_std">
+                  Android chuẩn
+                  <span class="seg-sub">412 × 915</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label">Phần khuyết đỉnh màn hình</label>
+              <div class="segmented seg-4" id="notch-type-switch" role="group" aria-label="Chọn phần khuyết">
+                <button type="button" class="seg-btn is-active" data-notch-type="none">Không</button>
+                <button type="button" class="seg-btn" data-notch-type="notch">Tai thỏ</button>
+                <button type="button" class="seg-btn" data-notch-type="island">Island</button>
+                <button type="button" class="seg-btn" data-notch-type="punch_hole">Nốt ruồi</button>
+              </div>
+            </div>
+
+            <div class="divider-line"></div>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="opt-show-mockup">
+              <span>Hiển thị vỏ máy Mockup (viền đen titan &amp; nút sườn)</span>
+            </label>
+          </div>
+
+          <!-- Khối Status Bar: Trái & Phải -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Thanh trạng thái (Status Bar)</h3>
+            </div>
+
+            <!-- Giờ & lấy giờ hiện tại -->
+            <div class="field-group">
+              <label class="field-label" for="sb-time-input">Giờ hiển thị</label>
+              <div class="inline-input-row">
+                <input type="text" id="sb-time-input" class="text-input" maxlength="8" placeholder="21:26">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-now-time">Lấy giờ hiện tại</button>
+              </div>
+            </div>
+
+            <!-- Tùy chọn bên trái: iOS -->
+            <div id="sb-left-ios-group" class="card-row mt-10">
+              <div class="field-group">
+                <label class="field-label" for="sb-ios-left-icon">Icon phụ bên trái (iOS)</label>
+                <select id="sb-ios-left-icon" class="select-input">
+                  <option value="none">Không có</option>
+                  <option value="moon">Mặt trăng (Tập trung)</option>
+                  <option value="gps">Mũi tên định vị (GPS)</option>
+                  <option value="work">Cặp công việc</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sb-ios-time-pill">Viên thuốc bọc giờ</label>
+                <select id="sb-ios-time-pill" class="select-input">
+                  <option value="none">Bình thường</option>
+                  <option value="green">Xanh lá (Cuộc gọi)</option>
+                  <option value="red">Đỏ (Ghi màn hình / Mic)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Tùy chọn bên trái: Android -->
+            <div id="sb-left-android-group" class="field-group mt-10 is-hidden">
+              <label class="field-label">Icon thông báo nhỏ bên trái (Android — tối đa 3)</label>
+              <div class="chip-toggle-row" id="android-notif-chips">
+                <button type="button" class="chip-btn" data-android-notif="msg">Tin nhắn</button>
+                <button type="button" class="chip-btn" data-android-notif="alarm">Báo thức</button>
+                <button type="button" class="chip-btn" data-android-notif="app">Ứng dụng</button>
+                <button type="button" class="chip-btn" data-android-notif="mail">Email</button>
+                <button type="button" class="chip-btn" data-android-notif="music">Nhạc</button>
+              </div>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <!-- Sóng SIM & Mạng -->
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label">Chế độ SIM</label>
+                <div class="segmented" id="sb-sim-mode-switch">
+                  <button type="button" class="seg-btn" data-sim-mode="single">1 SIM</button>
+                  <button type="button" class="seg-btn is-active" data-sim-mode="dual">2 SIM (iOS)</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="sb-network-type">Loại kết nối mạng</label>
+                <select id="sb-network-type" class="select-input">
+                  <option value="wifi">Wi-Fi</option>
+                  <option value="5g">5G</option>
+                  <option value="4g">4G</option>
+                  <option value="lte">LTE</option>
+                  <option value="3g">3G</option>
+                  <option value="airplane">Chế độ Máy bay</option>
+                  <option value="none">Ẩn biểu tượng mạng</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card-row-3 mt-10">
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="sb-signal-1">Sóng SIM 1</label>
+                  <span class="range-val" id="sb-signal-1-val">4/4</span>
+                </div>
+                <input type="range" id="sb-signal-1" class="range-input" min="0" max="4" value="4">
+              </div>
+
+              <div class="range-field" id="sb-signal-2-wrap">
+                <div class="range-head">
+                  <label class="field-label" for="sb-signal-2">Sóng SIM 2</label>
+                  <span class="range-val" id="sb-signal-2-val">3/4</span>
+                </div>
+                <input type="range" id="sb-signal-2" class="range-input" min="0" max="4" value="3">
+              </div>
+
+              <div class="range-field" id="sb-wifi-level-wrap">
+                <div class="range-head">
+                  <label class="field-label" for="sb-wifi-level">Vạch Wi-Fi</label>
+                  <span class="range-val" id="sb-wifi-level-val">3/3</span>
+                </div>
+                <input type="range" id="sb-wifi-level" class="range-input" min="1" max="3" value="3">
+              </div>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <!-- Tiện ích bên phải -->
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label" for="sb-mute-mode">Âm thanh / Im lặng</label>
+                <select id="sb-mute-mode" class="select-input">
+                  <option value="none">Bình thường</option>
+                  <option value="silent">Chuông gạch chéo (Im lặng)</option>
+                  <option value="vibrate">Rung</option>
+                  <option value="dnd_box">Hộp dấu ×</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Tốc độ mạng (2 dòng)</label>
+                <div class="inline-input-row">
+                  <input type="text" id="sb-net-speed-val" class="text-input" maxlength="6" placeholder="1.7">
+                  <select id="sb-net-speed-unit" class="select-input">
+                    <option value="KB/s">KB/s</option>
+                    <option value="MB/s">MB/s</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-grid cols-3 mt-10">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-show-netspeed">
+                <span>Tốc độ mạng</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-show-bluetooth">
+                <span>Bluetooth</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-show-alarm">
+                <span>Báo thức</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-show-vpn">
+                <span>VPN</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-show-rotation">
+                <span>Khóa xoay</span>
+              </label>
+            </div>
+            <div class="field-note mt-10">
+              Lưu ý: Khi bật Tai thỏ/Dynamic Island, nên chỉ bật 2–3 icon phải (Sóng, Mạng, Pin) giống máy thật để không bị tràn.
+            </div>
+          </div>
+
+          <!-- Khối Pin -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Pin (Battery)</h3>
+              <span class="range-val" id="sb-battery-val">86%</span>
+            </div>
+
+            <div class="range-field">
+              <input type="range" id="sb-battery-level" class="range-input" min="1" max="100" value="86">
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label">Kiểu hiển thị % pin</label>
+              <div class="segmented seg-3" id="sb-battery-style-switch">
+                <button type="button" class="seg-btn is-active" data-battery-style="inside">Trong pin</button>
+                <button type="button" class="seg-btn" data-battery-style="outside">Ngoài pin</button>
+                <button type="button" class="seg-btn" data-battery-style="hidden">Ẩn số %</button>
+              </div>
+            </div>
+
+            <div class="toggle-grid mt-10">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-battery-saver">
+                <span>Tiết kiệm pin (Vàng)</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="sb-battery-charging">
+                <span>Đang sạc (Xanh lá + ⚡)</span>
+              </label>
+            </div>
+            <div class="field-note mt-10">Pin tự động chuyển đỏ khi ≤ 20%. Chế độ Trong pin dùng kỹ thuật 2 lớp cắt nét sắc sảo.</div>
+          </div>
+        </section>
+
+        <!-- TAB 3: HEADER (PHA 2) -->
+        <section class="tab-panel" id="tab-header" data-panel="header">
+          <!-- Khối Avatar & Zoom/Pan -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Ảnh đại diện (Avatar)</h3>
+              <span class="card-hint">Tải máy · Kéo thả · Dán Ctrl+V</span>
+            </div>
+
+            <!-- Chọn slot Avatar 1/2 khi ở chế độ Nhóm -->
+            <div class="field-group is-hidden" id="group-avatar-slot-wrap" style="margin-bottom: 10px;">
+              <label class="field-label">Đang chỉnh ảnh nhóm</label>
+              <div class="segmented" id="group-avatar-slot-switch">
+                <button type="button" class="seg-btn is-active" data-avatar-slot="primary">Avatar 1 (Trước)</button>
+                <button type="button" class="seg-btn" data-avatar-slot="secondary">Avatar 2 (Sau)</button>
+              </div>
+            </div>
+
+            <div class="avatar-dropzone" id="avatar-dropzone" tabindex="0">
+              <div class="avatar-preview-circle" id="avatar-preview-box">NT</div>
+              <div class="avatar-drop-body">
+                <div class="avatar-drop-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-upload-avatar">Tải ảnh từ máy</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-avatar">Xóa ảnh</button>
+                  <input type="file" id="avatar-file-input" accept="image/*" class="is-hidden">
+                </div>
+                <div class="field-note">Kéo thả ảnh vào đây hoặc nhấn <strong>Ctrl + V</strong> để dán trực tiếp.</div>
+              </div>
+            </div>
+
+            <!-- Kho ảnh mẫu từ ASSETS_MANIFEST.avatars -->
+            <div class="field-group mt-10">
+              <label class="field-label">Kho Avatar mẫu có sẵn</label>
+              <div id="avatar-manifest-list" class="asset-thumb-grid"></div>
+              <div id="avatar-manifest-empty" class="field-note is-hidden">
+                Chưa có ảnh mẫu trong <code>assets/avatars/</code>. Thả ảnh vào thư mục rồi chạy <code>cap_nhat_kho.bat</code> để cập nhật.
+              </div>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <!-- Zoom / Pan đồng bộ xuống tin nhắn -->
+            <div class="card-head" style="margin-bottom: 6px;">
+              <span class="field-label">Căn chỉnh Zoom / Vị trí ảnh (đồng bộ xuống tin nhắn)</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-avatar-crop">Đặt lại</button>
+            </div>
+
+            <div class="card-row-3">
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="hdr-avatar-zoom">Phóng to</label>
+                  <span class="range-val" id="hdr-avatar-zoom-val">100%</span>
+                </div>
+                <input type="range" id="hdr-avatar-zoom" class="range-input" min="100" max="200" value="100">
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="hdr-avatar-posx">Dịch ngang</label>
+                  <span class="range-val" id="hdr-avatar-posx-val">50%</span>
+                </div>
+                <input type="range" id="hdr-avatar-posx" class="range-input" min="0" max="100" value="50">
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="hdr-avatar-posy">Dịch dọc</label>
+                  <span class="range-val" id="hdr-avatar-posy-val">50%</span>
+                </div>
+                <input type="range" id="hdr-avatar-posy" class="range-input" min="0" max="100" value="50">
+              </div>
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label">Trạng thái viền Avatar</label>
+              <div class="segmented seg-3" id="hdr-avatar-ring-switch">
+                <button type="button" class="seg-btn" data-avatar-ring="none">Không</button>
+                <button type="button" class="seg-btn is-active" data-avatar-ring="online">Chấm xanh Online</button>
+                <button type="button" class="seg-btn" data-avatar-ring="story">Vòng Story</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Khối Tên, Trạng thái & Cỡ chữ -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Tên, Trạng thái &amp; Huy hiệu</h3>
+            </div>
+
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label" for="hdr-name-input">Tên hiển thị</label>
+                <input type="text" id="hdr-name-input" class="text-input" placeholder="Nhập tên hiển thị...">
+              </div>
+
+              <div class="field-group" id="hdr-unread-wrap">
+                <label class="field-label" for="hdr-unread-input">Số chưa đọc (iOS)</label>
+                <input type="text" id="hdr-unread-input" class="text-input" maxlength="5" placeholder="Để trống hoặc 0 để ẩn">
+              </div>
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label" for="hdr-status-input">Dòng trạng thái (để trống để căn giữa tên)</label>
+              <input type="text" id="hdr-status-input" class="text-input" placeholder="Đang hoạt động">
+              <div class="chip-toggle-row" id="hdr-status-presets" style="margin-top: 4px;">
+                <button type="button" class="chip-btn" data-status-preset="Đang hoạt động" data-suggest-online="1">Đang hoạt động</button>
+                <button type="button" class="chip-btn" data-status-preset="Hoạt động 8 phút trước">Hoạt động 8 phút trước</button>
+                <button type="button" class="chip-btn" data-status-preset="Hoạt động 1 giờ trước">Hoạt động 1 giờ trước</button>
+                <button type="button" class="chip-btn" data-status-preset="Đang nhập...">Đang nhập...</button>
+                <button type="button" class="chip-btn" data-status-preset="">Ẩn trạng thái</button>
+              </div>
+            </div>
+
+            <div class="toggle-grid cols-3 mt-10">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-show-verified">
+                <span>Tích xanh</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-show-muted">
+                <span>Chuông tắt</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-show-e2ee">
+                <span>Mã hóa đầu cuối</span>
+              </label>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <div class="card-row-3">
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="hdr-name-size">Cỡ tên</label>
+                  <span class="range-val" id="hdr-name-size-val">16px</span>
+                </div>
+                <input type="range" id="hdr-name-size" class="range-input" min="14" max="20" value="16">
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="hdr-name-weight">Độ đậm tên</label>
+                <select id="hdr-name-weight" class="select-input">
+                  <option value="500">Vừa (500)</option>
+                  <option value="600">Đậm vừa (600)</option>
+                  <option value="700">Đậm rõ (700)</option>
+                </select>
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="hdr-status-size">Cỡ trạng thái</label>
+                  <span class="range-val" id="hdr-status-size-val">12px</span>
+                </div>
+                <input type="range" id="hdr-status-size" class="range-input" min="10" max="14" value="12">
+              </div>
+            </div>
+          </div>
+
+          <!-- Khối Nút bên phải & Kính mờ iOS -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Cụm nút phải &amp; Kính mờ iOS</h3>
+            </div>
+
+            <div class="toggle-grid">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-show-call">
+                <span>Nút Gọi thoại</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-show-video">
+                <span>Nút Gọi video</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-video-online-dot">
+                <span>Chấm xanh trên nút Video</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-show-info">
+                <span>Nút thông tin (i)</span>
+              </label>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <div id="hdr-blur-section">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="hdr-enable-blur">
+                <span>Kính mờ Header iOS (tin nhắn trượt mờ phía sau)</span>
+              </label>
+
+              <div class="range-field mt-10" id="hdr-blur-opacity-wrap">
+                <div class="range-head">
+                  <label class="field-label" for="hdr-blur-opacity">Độ đục nền kính mờ</label>
+                  <span class="range-val" id="hdr-blur-opacity-val">0.78</span>
+                </div>
+                <input type="range" id="hdr-blur-opacity" class="range-input" min="0.3" max="1" step="0.02" value="0.78">
+              </div>
+
+              <div class="field-note mt-10" id="hdr-blur-hint">
+                Kéo thanh <strong>Cuộn chat</strong> phía trên khung điện thoại để canh tin nhắn lấp ló mờ sau Header.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: THEME & MÀU SẮC (PHA 3) -->
+        <section class="tab-panel" id="tab-theme" data-panel="theme">
+          <!-- Khối Chế độ Sáng/Tối & 7 Theme Presets + Tự lưu -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Chế độ nền &amp; Bộ chủ đề (Theme)</h3>
+              <span class="card-hint">7 Preset + Tự lưu</span>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Chế độ Sáng / Tối (đồng bộ Status Bar, Header &amp; Bàn phím)</label>
+              <div class="segmented" id="theme-mode-switch" role="group" aria-label="Chế độ Sáng hoặc Tối">
+                <button type="button" class="seg-btn is-active" data-theme-mode="light">Sáng (Light)</button>
+                <button type="button" class="seg-btn" data-theme-mode="dark">Tối (Dark)</button>
+              </div>
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label">Chọn nhanh Theme Preset</label>
+              <div id="theme-preset-grid" class="theme-grid"></div>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <div class="field-group">
+              <label class="field-label" for="custom-theme-name">Lưu cấu hình hiện tại thành Theme mới (tự lưu IndexedDB)</label>
+              <div class="inline-input-row">
+                <input type="text" id="custom-theme-name" class="text-input" maxlength="32" placeholder="Nhập tên Theme (để trống sẽ tự đặt tên)...">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-save-custom-theme">Lưu thành Theme mới</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Khối Màu bong bóng của mình (Solid / Screen-space Gradient) & Accent -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Màu bong bóng của mình &amp; Màu nhấn</h3>
+              <span class="card-hint">Gradient chuẩn xuất PNG</span>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Kiểu màu bong bóng của mình</label>
+              <div class="segmented" id="bubble-color-mode-switch" role="group" aria-label="Kiểu màu bong bóng">
+                <button type="button" class="seg-btn is-active" data-bubble-mode="solid">Màu đơn (Solid)</button>
+                <button type="button" class="seg-btn" data-bubble-mode="gradient">Gradient dọc toàn màn hình</button>
+              </div>
+            </div>
+
+            <div class="card-row mt-10" id="bubble-solid-row">
+              <div class="color-field">
+                <label class="field-label" for="theme-my-bubble-color">Màu bong bóng mình</label>
+                <div class="color-input-wrap">
+                  <input type="color" id="theme-my-bubble-color" class="color-input" value="#0084FF">
+                  <span class="color-hex-code" id="theme-my-bubble-color-hex">#0084FF</span>
+                </div>
+              </div>
+
+              <div class="color-field">
+                <label class="field-label" for="theme-accent-color">Màu nhấn chung (Icon &amp; Back)</label>
+                <div class="color-input-wrap">
+                  <input type="color" id="theme-accent-color" class="color-input" value="#0084FF">
+                  <span class="color-hex-code" id="theme-accent-color-hex">#0084FF</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="bubble-gradient-group" class="is-hidden mt-10">
+              <div class="card-row-3">
+                <div class="color-field">
+                  <label class="field-label" for="theme-grad-top">Màu đỉnh (0%)</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="theme-grad-top" class="color-input" value="#00B2FF">
+                    <span class="color-hex-code" id="theme-grad-top-hex">#00B2FF</span>
+                  </div>
+                </div>
+                <div class="color-field">
+                  <label class="field-label" for="theme-grad-mid">Màu giữa (50%)</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="theme-grad-mid" class="color-input" value="#0084FF">
+                    <span class="color-hex-code" id="theme-grad-mid-hex">#0084FF</span>
+                  </div>
+                </div>
+                <div class="color-field">
+                  <label class="field-label" for="theme-grad-bot">Màu đáy (100%)</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="theme-grad-bot" class="color-input" value="#006AFF">
+                    <span class="color-hex-code" id="theme-grad-bot-hex">#006AFF</span>
+                  </div>
+                </div>
+              </div>
+              <div class="field-note mt-10">
+                Màu Gradient tự tính theo vị trí bong bóng trên khung màn hình và tự đồng bộ khi cuộn hoặc đổi Zoom.
+              </div>
+            </div>
+          </div>
+
+          <!-- Khối Ảnh nền (Wallpaper) & Lớp phủ -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Ảnh nền cuộc trò chuyện (Wallpaper)</h3>
+              <span class="card-hint">Tải máy · Kéo thả · Ctrl+V</span>
+            </div>
+
+            <div class="avatar-dropzone" id="wallpaper-dropzone" tabindex="0">
+              <div class="wallpaper-preview-box" id="wallpaper-preview-box">Trống</div>
+              <div class="avatar-drop-body">
+                <div class="avatar-drop-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-upload-wallpaper">Tải ảnh nền</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-wallpaper">Gỡ ảnh nền</button>
+                  <input type="file" id="wallpaper-file-input" accept="image/*" class="is-hidden">
+                </div>
+                <div class="field-note">Kéo thả ảnh hoặc nhấn <strong>Ctrl + V</strong> khi đang ở Tab 4 (giữ nguyên ảnh <code>.gif</code> động).</div>
+              </div>
+            </div>
+
+            <div class="field-group mt-10">
+              <label class="field-label">Kho ảnh nền có sẵn (<code>assets/themes/</code>)</label>
+              <div id="wallpaper-manifest-list" class="asset-thumb-grid"></div>
+              <div id="wallpaper-manifest-empty" class="field-note is-hidden">
+                Chưa có ảnh nền trong <code>assets/themes/</code>. Thả ảnh vào thư mục rồi chạy <code>cap_nhat_kho.bat</code> để cập nhật.
+              </div>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <div class="field-group">
+              <label class="field-label">Chế độ hiển thị ảnh nền</label>
+              <div class="segmented seg-3" id="wallpaper-fit-switch" role="group" aria-label="Chế độ hiển thị ảnh nền">
+                <button type="button" class="seg-btn is-active" data-wp-fit="cover">Phủ kín (Cover)</button>
+                <button type="button" class="seg-btn" data-wp-fit="tile">Lặp họa tiết (Tile)</button>
+                <button type="button" class="seg-btn" data-wp-fit="free">Tự do (Free)</button>
+              </div>
+            </div>
+
+            <!-- Tham số riêng chế độ Tile -->
+            <div class="range-field mt-10 is-hidden" id="wp-tile-group">
+              <div class="range-head">
+                <label class="field-label" for="wp-tile-size">Kích thước ô lặp họa tiết</label>
+                <span class="range-val" id="wp-tile-size-val">160px</span>
+              </div>
+              <input type="range" id="wp-tile-size" class="range-input" min="40" max="400" step="4" value="160">
+            </div>
+
+            <!-- Tham số riêng chế độ Free -->
+            <div class="card-row-3 mt-10 is-hidden" id="wp-free-group">
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="wp-zoom">Phóng to</label>
+                  <span class="range-val" id="wp-zoom-val">100%</span>
+                </div>
+                <input type="range" id="wp-zoom" class="range-input" min="50" max="250" value="100">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="wp-pos-x">Dịch ngang</label>
+                  <span class="range-val" id="wp-pos-x-val">50%</span>
+                </div>
+                <input type="range" id="wp-pos-x" class="range-input" min="0" max="100" value="50">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="wp-pos-y">Dịch dọc</label>
+                  <span class="range-val" id="wp-pos-y-val">50%</span>
+                </div>
+                <input type="range" id="wp-pos-y" class="range-input" min="0" max="100" value="50">
+              </div>
+            </div>
+
+            <div class="card-row mt-10">
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="wp-blur">Làm mờ ảnh nền (Blur)</label>
+                  <span class="range-val" id="wp-blur-val">0px</span>
+                </div>
+                <input type="range" id="wp-blur" class="range-input" min="0" max="10" step="0.5" value="0">
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="wp-overlay-opacity">Độ đậm lớp phủ tối/sáng</label>
+                  <span class="range-val" id="wp-overlay-opacity-val">0%</span>
+                </div>
+                <input type="range" id="wp-overlay-opacity" class="range-input" min="0" max="0.8" step="0.02" value="0">
+              </div>
+            </div>
+
+            <div class="card-row mt-10">
+              <div class="color-field">
+                <label class="field-label" for="wp-overlay-color">Màu lớp phủ (Overlay)</label>
+                <div class="color-input-wrap">
+                  <input type="color" id="wp-overlay-color" class="color-input" value="#000000">
+                  <span class="color-hex-code" id="wp-overlay-color-hex">#000000</span>
+                </div>
+              </div>
+
+              <div class="field-group" style="justify-content: center;">
+                <label class="checkbox-inline" style="margin-top: 14px;">
+                  <input type="checkbox" id="theme-bars-solid">
+                  <span>Khóa nền đặc Thanh trên &amp; Dưới</span>
+                </label>
+                <div class="field-note">Bỏ chọn để nền/ảnh nền tràn Full-bleed.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bảng thu gọn: Tùy chỉnh màu chi tiết (customOverrides) -->
+          <details class="collapsible-card" id="custom-overrides-details">
+            <summary class="collapsible-summary">
+              <span>Tùy chỉnh màu chi tiết từng lớp (Nâng cao)</span>
+            </summary>
+            <div class="collapsible-body">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="ov-enabled">
+                <span>Bật ghi đè màu chi tiết</span>
+              </label>
+
+              <div id="ov-fields-wrap" class="mt-10">
+                <div class="card-row">
+                  <div class="color-field">
+                    <label class="field-label" for="ov-other-bg">Nền bong bóng đối phương</label>
+                    <div class="color-input-wrap">
+                      <input type="color" id="ov-other-bg" class="color-input" value="#F0F0F0">
+                      <span class="color-hex-code" id="ov-other-bg-hex">#F0F0F0</span>
+                    </div>
+                  </div>
+
+                  <div class="range-field">
+                    <div class="range-head">
+                      <label class="field-label" for="ov-other-alpha">Độ đục bóng đối phương</label>
+                      <span class="range-val" id="ov-other-alpha-val">100%</span>
+                    </div>
+                    <input type="range" id="ov-other-alpha" class="range-input" min="0.15" max="1" step="0.05" value="1">
+                  </div>
+                </div>
+
+                <div class="card-row mt-10">
+                  <div class="color-field">
+                    <label class="field-label" for="ov-my-text">Màu chữ của mình</label>
+                    <div class="color-input-wrap">
+                      <input type="color" id="ov-my-text" class="color-input" value="#FFFFFF">
+                      <span class="color-hex-code" id="ov-my-text-hex">#FFFFFF</span>
+                    </div>
+                  </div>
+
+                  <div class="color-field">
+                    <label class="field-label" for="ov-other-text">Màu chữ đối phương</label>
+                    <div class="color-input-wrap">
+                      <input type="color" id="ov-other-text" class="color-input" value="#050505">
+                      <span class="color-hex-code" id="ov-other-text-hex">#050505</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-row mt-10">
+                  <div class="color-field">
+                    <label class="field-label" for="ov-system-text">Màu chữ hệ thống / Mốc giờ</label>
+                    <div class="inline-input-row">
+                      <div class="color-input-wrap" style="flex: 1;">
+                        <input type="color" id="ov-system-text" class="color-input" value="#65676B">
+                        <span class="color-hex-code" id="ov-system-text-hex">TỰ ĐỘNG</span>
+                      </div>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btn-ov-system-auto">Tự động</button>
+                    </div>
+                  </div>
+
+                  <div class="color-field">
+                    <label class="checkbox-inline" style="margin-bottom: 2px;">
+                      <input type="checkbox" id="ov-separate-icon">
+                      <span>Màu icon riêng (Header &amp; Đáy)</span>
+                    </label>
+                    <div class="color-input-wrap" id="ov-icon-color-wrap">
+                      <input type="color" id="ov-icon-color" class="color-input" value="#0084FF">
+                      <span class="color-hex-code" id="ov-icon-color-hex">#0084FF</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- TAB 5: THANH ĐÁY, BÀN PHÍM & XUẤT (PHA 3 & PHA 5) -->
+        <section class="tab-panel" id="tab-bottom" data-panel="bottom">
+          <!-- Khối Thanh nhập liệu -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Thanh nhập liệu đáy (Messenger)</h3>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Kiểu bố cục thanh nhập</label>
+              <div class="segmented" id="bb-layout-switch" role="group" aria-label="Kiểu thanh nhập liệu">
+                <button type="button" class="seg-btn is-active" data-bb-layout="full">
+                  Đầy đủ (Full)
+                  <span class="seg-sub">4 nút +, Camera, Ảnh, Mic ngoài</span>
+                </button>
+                <button type="button" class="seg-btn" data-bb-layout="compact">
+                  Gọn iOS (Compact)
+                  <span class="seg-sub">Gom +, Nhắn tin, Mic, Mặt cười</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="card-row mt-10">
+              <div class="field-group">
+                <label class="field-label" for="bb-placeholder">Chữ gợi ý trong ô nhập</label>
+                <input type="text" id="bb-placeholder" class="text-input" maxlength="40" placeholder="Nhắn tin">
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label class="field-label" for="bb-input-alpha">Độ đục nền ô nhập</label>
+                  <span class="range-val" id="bb-input-alpha-val">100%</span>
+                </div>
+                <input type="range" id="bb-input-alpha" class="range-input" min="0.2" max="1" step="0.05" value="1">
+              </div>
+            </div>
+          </div>
+
+          <!-- Khối Nút cảm xúc nhanh góc phải -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Nút cảm xúc nhanh góc phải</h3>
+            </div>
+
+            <div class="segmented seg-3" id="bb-qr-type-switch" role="group" aria-label="Chế độ nút cảm xúc nhanh">
+              <button type="button" class="seg-btn is-active" data-qr-type="like">Nút Like (👍)</button>
+              <button type="button" class="seg-btn" data-qr-type="emoji">Emoji tùy chọn</button>
+              <button type="button" class="seg-btn" data-qr-type="image">Ảnh nhỏ 26×26</button>
+            </div>
+
+            <!-- Chế độ Emoji -->
+            <div id="bb-qr-emoji-wrap" class="field-group mt-10 is-hidden">
+              <label class="field-label" for="bb-qr-emoji-input">Nhập hoặc chọn nhanh Emoji (đồng bộ bộ Apple / Google / Hệ thống)</label>
+              <input type="text" id="bb-qr-emoji-input" class="text-input" maxlength="8" placeholder="❤️">
+              <div class="chip-toggle-row" id="bb-qr-emoji-presets" style="margin-top: 4px;">
+                <button type="button" class="chip-btn" data-qr-emoji="❤️">❤️</button>
+                <button type="button" class="chip-btn" data-qr-emoji="😆">😆</button>
+                <button type="button" class="chip-btn" data-qr-emoji="🔥">🔥</button>
+                <button type="button" class="chip-btn" data-qr-emoji="🥰">🥰</button>
+                <button type="button" class="chip-btn" data-qr-emoji="👍">👍</button>
+                <button type="button" class="chip-btn" data-qr-emoji="✨">✨</button>
+                <button type="button" class="chip-btn" data-qr-emoji="🥺">🥺</button>
+                <button type="button" class="chip-btn" data-qr-emoji="😍">😍</button>
+              </div>
+            </div>
+
+            <!-- Chế độ Ảnh nhỏ 26x26 -->
+            <div id="bb-qr-image-wrap" class="mt-10 is-hidden">
+              <div class="avatar-dropzone" id="qr-img-dropzone" tabindex="0">
+                <div class="quick-react-preview" id="qr-img-preview">26px</div>
+                <div class="avatar-drop-body">
+                  <div class="avatar-drop-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-upload-qr-img">Tải ảnh icon</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-qr-img">Xóa ảnh</button>
+                    <input type="file" id="qr-img-file-input" accept="image/*" class="is-hidden">
+                  </div>
+                  <div class="field-note">Kéo thả hoặc <strong>Ctrl + V</strong> dán ảnh nhỏ (giữ nền trong suốt PNG/WebP &amp; GIF).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Khối Thanh điều hướng đáy & Bàn phím ảo -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Thanh điều hướng &amp; Bàn phím ảo QWERTY</h3>
+            </div>
+
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label" for="bb-navbar-style">Kiểu thanh điều hướng đáy</label>
+                <select id="bb-navbar-style" class="select-input">
+                  <option value="auto">Tự động theo OS (Auto)</option>
+                  <option value="ios_home">iOS Home Indicator (thanh ngang)</option>
+                  <option value="android_samsung">Android Samsung (≡ ⌂ ↩)</option>
+                  <option value="android_pixel">Android Pixel (◁ ○ □)</option>
+                  <option value="android_gesture">Android Vuốt cử chỉ</option>
+                  <option value="hidden">Ẩn thanh điều hướng</option>
+                </select>
+              </div>
+
+              <div class="field-group" style="justify-content: center;">
+                <label class="checkbox-inline" style="margin-top: 16px;">
+                  <input type="checkbox" id="bb-navbar-flip">
+                  <span>Đảo vị trí nút Back (Trái ↔ Phải)</span>
+                </label>
+                <div class="field-note">Áp dụng cho kiểu 3 nút Android.</div>
+              </div>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <label class="checkbox-inline">
+              <input type="checkbox" id="bb-show-keyboard">
+              <span>Hiển thị bàn phím ảo QWERTY tĩnh (tự đổi iOS/Android &amp; Sáng/Tối)</span>
+            </label>
+          </div>
+
+          <!-- Khối Xuất ảnh siêu nét (Pha 5) -->
+          <div class="control-card" id="export-card">
+            <div class="card-head">
+              <h3 class="card-title">Xuất ảnh siêu nét</h3>
+              <span class="card-hint">Hỗ trợ offline &amp; font tiếng Việt</span>
+            </div>
+
+            <div class="card-row">
+              <div class="field-group">
+                <label class="field-label">Độ nét xuất ảnh</label>
+                <div class="segmented seg-3" id="export-scale-switch" role="group" aria-label="Độ nét xuất ảnh">
+                  <button type="button" class="seg-btn" data-export-scale="1">1x</button>
+                  <button type="button" class="seg-btn is-active" data-export-scale="2">2x (Chuẩn)</button>
+                  <button type="button" class="seg-btn" data-export-scale="3">3x (Siêu nét)</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Định dạng tệp</label>
+                <div class="segmented" id="export-format-switch" role="group" aria-label="Định dạng xuất ảnh">
+                  <button type="button" class="seg-btn is-active" data-export-format="png">PNG</button>
+                  <button type="button" class="seg-btn" data-export-format="jpg">JPG</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="export-action-grid">
+              <button type="button" class="btn btn-primary" id="btn-export-current">Chụp khung hiện tại</button>
+              <button type="button" class="btn btn-secondary" id="btn-export-full">Chụp trọn bộ hội thoại</button>
+              <button type="button" class="btn btn-ghost btn-full-span" id="btn-export-clipboard">Copy ảnh vào Clipboard</button>
+            </div>
+            <div class="field-note mt-10">
+              <strong>Chụp khung hiện tại</strong> giữ đúng vị trí cuộn hiện tại (lấy phần tin lấp ló sau kính mờ iOS). <strong>Chụp trọn bộ</strong> tạm mở rộng hết toàn bộ hội thoại rồi tự khôi phục.
+            </div>
+          </div>
+
+          <!-- Khối Lưu / Mở Dự án JSON & Mẫu thử nhanh -->
+          <div class="control-card">
+            <div class="card-head">
+              <h3 class="card-title">Quản lý Dự án (.json) &amp; Mẫu thử</h3>
+              <span class="card-hint">Tự động lưu IndexedDB</span>
+            </div>
+
+            <div class="json-action-row">
+              <button type="button" class="btn btn-secondary" id="btn-tab5-export-json">Xuất dự án (.json)</button>
+              <button type="button" class="btn btn-ghost" id="btn-tab5-import-json">Nhập dự án (.json)</button>
+            </div>
+
+            <div class="chip-toggle-row mt-10" id="tab5-demo-quick-btns">
+              <button type="button" class="chip-btn" data-load-demo="iphone_light">Demo 1: iPhone Sáng</button>
+              <button type="button" class="chip-btn" data-load-demo="android_dark">Demo 2: Android Tối</button>
+              <button type="button" class="chip-btn" data-load-demo="milk_tea_cat">Demo 3: Trà Sữa / Mèo</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- CỘT PHẢI: SÂN KHẤU XEM TRƯỚC ĐIỆN THOẠI -->
+    <main class="preview-pane" aria-label="Xem trước điện thoại">
+      <div class="preview-toolbar">
+        <div class="zoom-controls" role="group" aria-label="Thu phóng khung xem trước">
+          <span class="toolbar-label">Zoom</span>
+          <button type="button" class="zoom-btn" data-zoom="75">75%</button>
+          <button type="button" class="zoom-btn is-active" data-zoom="100">100%</button>
+          <button type="button" class="zoom-btn" data-zoom="125">125%</button>
+        </div>
+
+        <div class="scroll-slider-wrap">
+          <label class="toolbar-label" for="chat-scroll-slider">Cuộn chat</label>
+          <input type="range" id="chat-scroll-slider" min="0" max="100" value="100">
+        </div>
+      </div>
+
+      <div class="phone-stage" id="phone-stage">
+        <div class="phone-zoom-box" id="phone-zoom-box">
+          <div class="phone-device-shell" id="phone-device-shell">
+            <span class="mockup-hw-btn mockup-hw-mute" aria-hidden="true"></span>
+            <span class="mockup-hw-btn mockup-hw-vol-up" aria-hidden="true"></span>
+            <span class="mockup-hw-btn mockup-hw-vol-down" aria-hidden="true"></span>
+            <span class="mockup-hw-btn mockup-hw-power" aria-hidden="true"></span>
+            <div class="phone-screen" id="phone-screen" data-os="ios" data-theme="light" data-notch="none">
+              <!-- Nội dung điện thoại do js/render.js kết xuất -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Thanh chuyển 2 chế độ cho Mobile (<= 900px) -->
+  <nav class="mobile-bottom-nav" aria-label="Chuyển chế độ trên điện thoại">
+    <button type="button" class="mobile-nav-btn is-active" data-mobile-target="editor">Soạn thảo</button>
+    <button type="button" class="mobile-nav-btn" data-mobile-target="preview">Xem trước / Tải ảnh</button>
+  </nav>
+
+  <!-- Input ẩn chọn file JSON dự án -->
+  <input type="file" id="json-file-input" accept=".json,application/json" class="is-hidden">
+
+  <!-- Modal 1: Nhập nhanh kịch bản (42A) + Tạo kịch bản AI (Nâng cao) -->
+  <div class="modal-backdrop is-hidden" id="script-import-modal" role="dialog" aria-modal="true" aria-labelledby="script-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="script-modal-title">Nhập kịch bản hội thoại</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="script-import-modal" aria-label="Đóng">✕</button>
+      </div>
+
+      <!-- Thanh chuyển 2 Tab của Modal -->
+      <div class="modal-tab-bar" id="script-modal-tabs" role="tablist" aria-label="Chế độ nhập kịch bản">
+        <button type="button" class="modal-tab-btn is-active" role="tab" aria-selected="true" data-script-tab="text">
+          Văn bản nhanh
+        </button>
+        <button type="button" class="modal-tab-btn" role="tab" aria-selected="false" data-script-tab="ai">
+          Tạo bằng AI (Nâng cao)
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: VĂN BẢN NHANH (giữ nguyên 100% chức năng script-parser.js) -->
+        <div id="script-tab-panel-text" class="script-tab-panel">
+          <div class="script-guide-box">
+            <strong>Cú pháp nhanh:</strong><br>
+            • <code>A: nội dung</code> hoặc <code>Tôi: nội dung</code> → Tin nhắn của <strong>Tôi</strong><br>
+            • <code>B: nội dung</code> hoặc <code>Tên thành viên: nội dung</code> → Tin nhắn của <strong>Đối phương / Thành viên</strong><br>
+            • <code>[TIME] 23:04 12 THG 12</code> → Mốc thời gian · <code>[UNREAD] Tin nhắn chưa đọc</code> · <code>[SYS] Thông báo</code>
+          </div>
+          <textarea
+            id="script-import-textarea"
+            class="script-textarea"
+            placeholder="[TIME] 23:04 12 THG 12&#10;B: Cậu ngủ chưa?&#10;A: Mình còn thức nè!"
+          ></textarea>
+          <div class="script-meta-bar">
+            <span id="script-parse-preview">Chưa có dòng tin nào.</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-script-fill-sample">Chèn mẫu ví dụ</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: TẠO BẰNG AI (NÂNG CAO) -->
+        <div id="script-tab-panel-ai" class="script-tab-panel is-hidden">
+          <!-- 1. Khối Kết nối AI & API Key (tự thu gọn sau khi đã cấu hình) -->
+          <details class="ai-conn-details" id="ai-conn-details" open>
+            <summary class="ai-conn-summary">
+              <span class="ai-conn-summary-title">Kết nối AI &amp; API Key</span>
+              <span class="ai-conn-badge is-empty" id="ai-conn-badge">Chưa có Key — vẫn dùng được Copy Prompt</span>
+            </summary>
+
+            <div class="ai-conn-body">
+              <div class="field-group">
+                <label class="field-label">Nhà cung cấp API</label>
+                <div class="segmented" id="ai-provider-switch" role="group" aria-label="Chọn nhà cung cấp AI">
+                  <button type="button" class="seg-btn is-active" data-ai-provider="gemini">Google Gemini (Mặc định)</button>
+                  <button type="button" class="seg-btn" data-ai-provider="openai_compat">OpenAI-Compatible</button>
+                </div>
+              </div>
+
+              <div class="field-group is-hidden" id="ai-baseurl-wrap">
+                <label class="field-label" for="ai-baseurl-input">Base URL</label>
+                <input type="url" id="ai-baseurl-input" class="text-input" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1">
+              </div>
+
+              <div class="card-row">
+                <div class="field-group">
+                  <label class="field-label" for="ai-apikey-input">API Key</label>
+                  <div class="ai-key-input-wrap">
+                    <input type="password" id="ai-apikey-input" class="text-input" autocomplete="off" spellcheck="false" placeholder="Dán API Key vào đây...">
+                    <button type="button" class="ai-eye-btn" id="ai-toggle-key-vis" aria-pressed="false" title="Hiện API Key" aria-label="Ẩn/Hiện API Key">
+                      <svg class="ai-eye-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      <svg class="ai-eye-closed" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="ai-model-select">Tên Model</label>
+                  <select id="ai-model-select" class="select-input"></select>
+                  <input type="text" id="ai-model-custom-input" class="text-input ai-model-custom-input is-hidden" autocomplete="off" spellcheck="false" placeholder="Nhập tên model tùy ý (vd: gemini-3.5-flash-lite, gpt-4o-mini)...">
+                </div>
+              </div>
+
+              <div class="ai-conn-tools-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-load-models">Tải danh sách model</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-test-conn">Kiểm tra kết nối</button>
+                <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-ai-clear-config" style="margin-left:auto;">Xóa cấu hình lưu</button>
+              </div>
+
+              <div class="ai-conn-security-row">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="ai-remember-key">
+                  <span>Lưu API Key trên trình duyệt này</span>
+                </label>
+                <span class="ai-security-note">API Key không bao giờ xuất vào tệp JSON dự án. Tránh chụp/chia sẻ màn hình khi đang hiện Key.</span>
+              </div>
+
+              <div class="ai-status-msg is-hidden" id="ai-conn-status" role="status"></div>
+            </div>
+          </details>
+
+          <!-- 2. Thiết lập kịch bản -->
+          <div class="ai-section-box">
+            <div class="field-group">
+              <label class="field-label" for="ai-story-input">Ý tưởng / Cốt truyện</label>
+              <div class="chip-toggle-row" id="ai-idea-chips">
+                <button type="button" class="chip-btn" data-ai-idea="night_food">Bạn bè rủ ăn đêm</button>
+                <button type="button" class="chip-btn" data-ai-idea="furniture_sales">Tư vấn bán hàng nội thất</button>
+                <button type="button" class="chip-btn" data-ai-idea="group_deadline">Nhóm chạy deadline</button>
+                <button type="button" class="chip-btn" data-ai-idea="funny_misunderstanding">Hiểu lầm nhẹ hài hước</button>
+              </div>
+              <textarea id="ai-story-input" class="text-input ai-story-textarea" rows="2" placeholder="Mô tả tình huống, diễn biến hoặc chủ đề cuộc trò chuyện bạn muốn AI viết..."></textarea>
+            </div>
+
+            <div class="ai-roles-bar">
+              <div class="ai-roles-summary" id="ai-roles-summary"><strong>Chat 1–1:</strong> Tôi ↔ Đối phương</div>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="ai-update-names">
+                <span>Tự cập nhật tên đối phương / nhóm theo kịch bản</span>
+              </label>
+            </div>
+
+            <div class="ai-params-grid">
+              <div class="field-group">
+                <label class="field-label" for="ai-msg-count">Số tin nhắn</label>
+                <select id="ai-msg-count" class="select-input">
+                  <option value="8">8 tin (Ngắn gọn)</option>
+                  <option value="14" selected>14 tin (Vừa đẹp)</option>
+                  <option value="20">20 tin (Đầy đủ)</option>
+                  <option value="28">28 tin (Dài chi tiết)</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="ai-pronouns">Xưng hô</label>
+                <select id="ai-pronouns" class="select-input">
+                  <option value="Mình / cậu" selected>Mình / cậu</option>
+                  <option value="Tôi / bạn">Tôi / bạn</option>
+                  <option value="Anh / em">Anh / em</option>
+                  <option value="Em / anh">Em / anh</option>
+                  <option value="Shop / khách">Shop / khách</option>
+                  <option value="Mày / tao">Mày / tao</option>
+                  <option value="Tự do">Tự do</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="ai-tone">Giọng điệu</label>
+                <select id="ai-tone" class="select-input">
+                  <option value="Tự nhiên đời thường" selected>Tự nhiên đời thường</option>
+                  <option value="Hài hước / Cà khịa">Hài hước / Cà khịa</option>
+                  <option value="Chuyên nghiệp / Bán hàng">Chuyên nghiệp / Bán hàng</option>
+                  <option value="Ngọt ngào / Cảm xúc">Ngọt ngào / Cảm xúc</option>
+                  <option value="Căng thẳng nhẹ">Căng thẳng nhẹ</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="ai-language">Ngôn ngữ</label>
+                <select id="ai-language" class="select-input">
+                  <option value="Tiếng Việt" selected>Tiếng Việt</option>
+                  <option value="English">English</option>
+                  <option value="Song ngữ">Song ngữ</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="checkbox-inline ai-context-row">
+              <input type="checkbox" id="ai-include-context">
+              <span>Đọc ngữ cảnh 6 tin cuối đang có để viết tiếp <small id="ai-context-hint" class="field-note"></small></span>
+            </label>
+
+            <div class="field-group">
+              <label class="field-label">Thành phần nâng cao muốn AI dùng</label>
+              <div class="ai-features-grid">
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-timestamp" checked><span>Mốc thời gian</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-reply" checked><span>Trả lời tin nhắn</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-reaction" checked><span>Thả cảm xúc (1/6)</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-seen" checked><span>Đã xem &amp; Trạng thái giao hàng</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-voice-call"><span>Tin thoại &amp; Cuộc gọi</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-unsent-forward"><span>Tin thu hồi &amp; Chuyển tiếp</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-unread-system"><span>Vạch chưa đọc &amp; Thông báo hệ thống</span></label>
+                <label class="checkbox-inline"><input type="checkbox" id="ai-feat-reply-quote"><span>Trích dẫn Ghi chú / Story</span></label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="ai-feat-sticker">
+                  <span>Sticker từ kho <small id="ai-feat-sticker-note" class="field-note"></small></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="ai-extra-notes">Ghi chú thêm cho AI (tùy chọn)</label>
+              <input type="text" id="ai-extra-notes" class="text-input" placeholder="vd: Kết thúc bằng câu hẹn 20:00, thêm 1 tin thoại ngắn và 1 câu thả tim...">
+            </div>
+          </div>
+
+          <!-- 3. Hàng nút hành động chính -->
+          <div class="ai-action-bar">
+            <button type="button" class="btn btn-primary" id="btn-ai-generate">Tạo kịch bản bằng AI</button>
+            <button type="button" class="btn btn-danger-ghost is-hidden" id="btn-ai-cancel">Hủy đang tạo</button>
+            <button type="button" class="btn btn-secondary" id="btn-ai-copy-prompt">Copy Prompt (Không cần Key)</button>
+          </div>
+
+          <div class="ai-status-msg is-hidden" id="ai-gen-feedback" role="status"></div>
+
+          <!-- 4. Khu vực Xem trước & Kiểm duyệt trước khi áp dụng -->
+          <div class="ai-preview-section">
+            <div class="ai-preview-toolbar">
+              <div class="segmented ai-view-segmented" id="ai-preview-view-switch" role="group" aria-label="Chế độ xem trước">
+                <button type="button" class="seg-btn is-active" data-ai-view="cards">Danh sách thẻ xem trước</button>
+                <button type="button" class="seg-btn" data-ai-view="raw">Raw JSON</button>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm is-hidden" id="btn-ai-toggle-all">Bỏ chọn tất cả</button>
+            </div>
+
+            <!-- Góc nhìn 1: Danh sách thẻ xem trước -->
+            <div id="ai-preview-cards-wrap">
+              <div class="ai-preview-summary" id="ai-preview-summary"></div>
+              <div class="ai-preview-list" id="ai-preview-list"></div>
+            </div>
+
+            <!-- Góc nhìn 2: Raw JSON (dán thủ công từ AI web hoặc sửa tay) -->
+            <div id="ai-preview-raw-wrap" class="is-hidden">
+              <textarea
+                id="ai-raw-json-input"
+                class="script-textarea ai-raw-textarea"
+                placeholder='Dán JSON kịch bản lấy từ Gemini/ChatGPT web vào đây rồi bấm "Kiểm tra & Xem trước"...'
+              ></textarea>
+              <div class="ai-raw-actions">
+                <span class="field-note">Hỗ trợ tự gỡ khối <code>```json</code> và tự lọc trường không hợp lệ.</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-parse-raw">Kiểm tra &amp; Xem trước</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Tab 1: Văn bản nhanh -->
+      <div class="modal-foot" id="script-modal-foot-text">
+        <button type="button" class="btn btn-ghost" data-close-modal="script-import-modal">Hủy</button>
+        <button type="button" class="btn btn-secondary" id="btn-script-append">Nối thêm vào cuối</button>
+        <button type="button" class="btn btn-primary" id="btn-script-replace">Thay thế đoạn chat hiện tại</button>
+      </div>
+
+      <!-- Footer Tab 2: Tạo bằng AI -->
+      <div class="modal-foot is-hidden" id="script-modal-foot-ai">
+        <button type="button" class="btn btn-ghost" data-close-modal="script-import-modal">Đóng</button>
+        <button type="button" class="btn btn-secondary" id="btn-ai-apply-append" disabled>Nối thêm vào cuối</button>
+        <button type="button" class="btn btn-primary" id="btn-ai-apply-replace" disabled>Thay thế đoạn chat hiện tại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Chọn 3 Kịch bản mẫu khởi đầu (45B) -->
+  <div class="modal-backdrop is-hidden" id="demos-modal" role="dialog" aria-modal="true" aria-labelledby="demos-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="demos-modal-title">Chọn Kịch bản mẫu khởi đầu</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="demos-modal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-note">Chọn 1 trong 3 kịch bản mẫu dưới đây để tải ngay toàn bộ cấu hình máy, giao diện và hội thoại minh họa:</div>
+        <div class="demo-card-list" id="demos-modal-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="demos-modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Lưu / Mở Dự án (.json) -->
+  <div class="modal-backdrop is-hidden" id="json-modal" role="dialog" aria-modal="true" aria-labelledby="json-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="json-modal-title">Lưu &amp; Mở Dự án (.json)</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="json-modal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-note">
+          Dự án hiện tại luôn được trình duyệt <strong>tự động lưu vào IndexedDB</strong> sau mỗi thay đổi. Bạn có thể xuất ra tệp <code>.json</code> để sao lưu hoặc chuyển sang máy khác.
+        </div>
+        <div class="json-action-row">
+          <button type="button" class="btn btn-primary" id="btn-modal-export-json">Xuất dự án (.json)</button>
+          <button type="button" class="btn btn-secondary" id="btn-modal-import-json">Nhập dự án (.json)</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="json-modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay loading khi xuất ảnh -->
+  <div class="export-loading-overlay is-hidden" id="export-loading-overlay" role="status" aria-live="assertive">
+    <div class="export-loading-box">
+      <span class="export-spinner" aria-hidden="true"></span>
+      <span id="export-loading-text">Đang xuất ảnh...</span>
+    </div>
+  </div>
+
+  <!-- Container thông báo nhanh (Toast) -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+</body>
+</html>

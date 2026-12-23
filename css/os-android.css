@@ -1,0 +1,128 @@
+/* ==========================================================================
+   OS-ANDROID.CSS — Giao diện chuẩn Android: Status Bar, Camera nốt ruồi & Header
+   ========================================================================== */
+
+.phone-screen[data-os="android"] {
+  font-family: "Roboto", "Segoe UI", sans-serif;
+}
+
+/* ---------- Phần khuyết Camera nốt ruồi (Punch Hole) ---------- */
+.phone-notch-overlay.notch-punch_hole {
+  top: 10px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 38%, #273558 0%, #0d1018 58%, #040406 100%);
+  box-shadow:
+    0 0 0 2px #09090b,
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.phone-screen[data-notch="punch_hole"] .phone-status-bar {
+  height: 38px;
+  padding-top: 2px;
+  padding-right: 14px;
+}
+
+.phone-screen[data-notch="punch_hole"] .status-right {
+  gap: 3.5px;
+}
+
+/* ---------- Status Bar chuẩn Android ---------- */
+.phone-screen[data-os="android"] .phone-status-bar {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.phone-screen[data-os="android"][data-notch="notch"] .phone-status-bar {
+  height: 42px;
+  padding-right: 14px;
+}
+
+.phone-screen[data-os="android"][data-notch="island"] .phone-status-bar {
+  height: 48px;
+  padding-right: 14px;
+}
+
+.phone-screen[data-os="android"][data-notch="notch"] .status-right,
+.phone-screen[data-os="android"][data-notch="island"] .status-right,
+.phone-screen[data-os="android"][data-notch="punch_hole"] .status-right {
+  gap: 3.5px;
+}
+
+.phone-screen[data-os="android"] .status-left {
+  gap: 6px;
+}
+
+.phone-screen[data-os="android"] .status-time-text {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.android-notif-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.9;
+}
+
+.phone-screen[data-os="android"] .status-right {
+  gap: 4.5px;
+}
+
+.phone-screen[data-os="android"] .status-net-label {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* ---------- Pin Android (3 kiểu inside / outside / hidden) ---------- */
+.phone-screen[data-os="android"] .bat-inside-body {
+  width: 24.5px;
+  height: 13px;
+  border-radius: 3px;
+}
+
+.phone-screen[data-os="android"] .bat-inside-text {
+  font-size: 8.8px;
+  font-weight: 700;
+  padding-top: 1px;
+  box-sizing: border-box;
+}
+
+.phone-screen[data-os="android"] .bat-classic-body {
+  width: 22px;
+  height: 11px;
+  border-radius: 2.6px;
+}
+
+.phone-screen[data-os="android"][data-theme="dark"] .status-battery {
+  --bat-track: rgba(255, 255, 255, 0.34);
+  --bat-fill: #ffffff;
+  --bat-text-in: #111111;
+  --bat-text-out: #ffffff;
+  --bat-cap: rgba(255, 255, 255, 0.55);
+}
+
+/* ---------- Header chuẩn Android ---------- */
+.phone-screen[data-os="android"] .phone-header {
+  min-height: 56px;
+  padding: 6px 14px;
+}
+
+.phone-screen[data-os="android"] .header-left {
+  gap: 11px;
+}
+
+.phone-screen[data-os="android"] .header-back {
+  margin-left: -2px;
+}
+
+.phone-screen[data-os="android"] .header-unread-badge {
+  display: none;
+}
+
+.phone-screen[data-os="android"] .header-actions {
+  gap: 15px;
+}

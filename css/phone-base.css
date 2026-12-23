@@ -1,0 +1,1551 @@
+/* ==========================================================================
+   PHONE-BASE.CSS — Font offline, khung điện thoại & bong bóng chuẩn Messenger
+   ========================================================================== */
+
+/* Font tiếng Việt offline Inter (iOS) */
+@font-face {
+  font-family: "Inter";
+  src: url("../libs/fonts/Inter-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("../libs/fonts/Inter-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("../libs/fonts/Inter-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("../libs/fonts/Inter-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Font tiếng Việt offline Roboto (Android) */
+@font-face {
+  font-family: "Roboto";
+  src: url("../libs/fonts/Roboto-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("../libs/fonts/Roboto-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto";
+  src: url("../libs/fonts/Roboto-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Khung vỏ máy Mockup & lớp scale tổng ---------- */
+.phone-device-shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  border-radius: 26px;
+}
+
+.phone-device-shell.has-mockup {
+  padding: 11px;
+  border-radius: 52px;
+  background: linear-gradient(145deg, #2c2c30 0%, #141416 48%, #26262a 100%);
+  box-shadow:
+    0 24px 56px rgba(15, 23, 42, 0.34),
+    0 0 0 1.5px rgba(255, 255, 255, 0.14) inset,
+    0 0 0 1px rgba(15, 23, 42, 0.45);
+}
+
+.phone-device-shell.has-mockup .phone-screen {
+  border-radius: 41px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* Nút cứng sườn máy giả lập khi bật Mockup */
+.mockup-hw-btn {
+  display: none;
+  position: absolute;
+  background: linear-gradient(180deg, #3a3a40, #1f1f23);
+  pointer-events: none;
+}
+
+.phone-device-shell.has-mockup .mockup-hw-btn {
+  display: block;
+}
+
+.mockup-hw-mute {
+  left: -3px;
+  top: 108px;
+  width: 3px;
+  height: 28px;
+  border-radius: 2px 0 0 2px;
+}
+
+.mockup-hw-vol-up {
+  left: -3px;
+  top: 152px;
+  width: 3px;
+  height: 52px;
+  border-radius: 2px 0 0 2px;
+}
+
+.mockup-hw-vol-down {
+  left: -3px;
+  top: 216px;
+  width: 3px;
+  height: 52px;
+  border-radius: 2px 0 0 2px;
+}
+
+.mockup-hw-power {
+  right: -3px;
+  top: 174px;
+  width: 3px;
+  height: 76px;
+  border-radius: 0 2px 2px 0;
+}
+
+/* ---------- Biến màu nền tảng của màn hình điện thoại ---------- */
+.phone-screen {
+  --phone-bg: #ffffff;
+  --phone-surface: #ffffff;
+  --phone-surface-rgb: 255, 255, 255;
+  --phone-border: rgba(0, 0, 0, 0.06);
+  --phone-text: #050505;
+  --phone-text-secondary: #65676b;
+  --phone-accent: #0a7cff;
+  --bubble-me-bg: #0a7cff;
+  --bubble-me-text: #ffffff;
+  --bubble-other-bg: #f0f0f0;
+  --bubble-other-text: #050505;
+  --input-pill-bg: #f0f2f5;
+  --top-chrome-h: 98px;
+  --header-blur-alpha: 0.78;
+
+  position: relative;
+  width: 390px;
+  height: 844px;
+  background: var(--phone-bg);
+  color: var(--phone-text);
+  border-radius: 26px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: "Inter", sans-serif;
+}
+
+.phone-screen.is-auto-height {
+  height: auto;
+}
+
+.phone-screen.is-auto-height .chat-messages {
+  overflow-y: visible;
+  flex: 1 0 auto;
+}
+
+.phone-screen[data-os="android"] {
+  font-family: "Roboto", sans-serif;
+}
+
+/* ---------- Phần khuyết đỉnh màn hình (Notch / Dynamic Island / Punch Hole) ---------- */
+.phone-notch-overlay {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+}
+
+.phone-notch-overlay.notch-none {
+  display: none;
+}
+
+/* ---------- Cụm thanh trên (Status Bar + Header) ---------- */
+.top-chrome {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  background: var(--phone-surface);
+  border-bottom: 1px solid var(--phone-border);
+}
+
+/* ---------- Status Bar nền chung (chi tiết OS ở os-ios.css & os-android.css) ---------- */
+.phone-status-bar {
+  height: 42px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--phone-text);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.status-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.status-time-text {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.status-right svg,
+.status-left svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.status-net-speed {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status-net-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.status-vpn-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 1.5px 3px;
+  border: 1.2px solid currentColor;
+  border-radius: 2.5px;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Pin dùng chung & kỹ thuật 2 lớp chữ clip-path ---------- */
+.status-battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  --bat-pct: 86%;
+  --bat-track: rgba(60, 60, 67, 0.42);
+  --bat-fill: #111111;
+  --bat-text-in: #ffffff;
+  --bat-text-out: #ffffff;
+  --bat-cap: rgba(60, 60, 67, 0.55);
+}
+
+.status-battery.is-low {
+  --bat-fill: #ff3b30;
+  --bat-text-in: #ffffff;
+  --bat-text-out: #ffffff;
+}
+
+.status-battery.is-saver {
+  --bat-fill: #ffcc00;
+  --bat-text-in: #111111;
+  --bat-text-out: #ffffff;
+}
+
+.status-battery.is-charging {
+  --bat-fill: #34c759;
+  --bat-text-in: #ffffff;
+  --bat-text-out: #ffffff;
+}
+
+.bat-pct-outside {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  margin-right: 1px;
+}
+
+.bat-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+}
+
+/* Pin kiểu inside: khối đặc lấp mực theo % + 2 lớp chữ clip-path */
+.bat-inside-body {
+  position: relative;
+  width: 26px;
+  height: 13px;
+  border-radius: 3.8px;
+  background: var(--bat-track);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bat-inside-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--bat-pct);
+  background: var(--bat-fill);
+}
+
+.bat-inside-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bat-inside-text.is-filled {
+  color: var(--bat-text-in);
+  clip-path: inset(0 calc(100% - var(--bat-pct)) 0 0);
+}
+
+.bat-inside-text.is-unfilled {
+  color: var(--bat-text-out);
+  clip-path: inset(0 0 0 var(--bat-pct));
+}
+
+/* Pin kiểu outside / hidden: thân có viền mảnh + thanh mực bên trong */
+.bat-classic-body {
+  position: relative;
+  width: 23px;
+  height: 11.5px;
+  padding: 1.5px;
+  border: 1.25px solid currentColor;
+  border-radius: 3.4px;
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.bat-classic-track {
+  position: relative;
+  flex: 1;
+  border-radius: 1.5px;
+  overflow: hidden;
+}
+
+.bat-classic-fill {
+  height: 100%;
+  width: var(--bat-pct);
+  background: var(--bat-fill);
+  border-radius: 1.2px;
+}
+
+.status-battery-cap {
+  width: 1.8px;
+  height: 4.5px;
+  border-radius: 0 1.5px 1.5px 0;
+  background: var(--bat-cap);
+}
+
+.bat-bolt-icon {
+  color: #34c759;
+  margin-left: 1px;
+}
+
+/* ---------- Header đầy đủ (Pha 2) ---------- */
+.phone-header {
+  min-height: 54px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  user-select: none;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--phone-accent);
+  flex-shrink: 0;
+  margin-left: -4px;
+}
+
+.header-unread-badge {
+  background: var(--phone-accent);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  min-width: 21px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  line-height: 1.15;
+  text-align: center;
+  margin-left: -2px;
+}
+
+/* Avatar đơn & Nhóm có cắt tròn .avatar-clip cho Zoom/Pan mượt */
+.header-avatar-wrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.header-avatar-wrap.has-story-ring {
+  padding: 2.5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.2px #0084ff;
+}
+
+.avatar-clip {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+}
+
+.avatar-clip-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-initials {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
+  user-select: none;
+}
+
+.header-avatar-group {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.header-avatar-group .grp-av-slot {
+  position: absolute;
+  width: 68%;
+  height: 68%;
+  border-radius: 50%;
+}
+
+.header-avatar-group .grp-av-back {
+  top: 0;
+  right: 0;
+}
+
+.header-avatar-group .grp-av-back .avatar-clip {
+  background: linear-gradient(135deg, #f472b6, #ec4899);
+}
+
+.header-avatar-group .grp-av-front {
+  bottom: 0;
+  left: 0;
+  padding: 2px;
+  background: var(--phone-bg);
+}
+
+.header-avatar-group .grp-av-front .avatar-clip {
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+}
+
+.header-avatar-group .avatar-initials {
+  font-size: 10px;
+}
+
+/* Chấm xanh Online viền trắng sắc nét, nhìn rõ cả ở Zoom 75% */
+.online-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #31a24c;
+  border: 2.5px solid var(--phone-bg);
+  z-index: 3;
+}
+
+.header-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.header-name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.header-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--phone-text);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-badge-verified {
+  color: #0084ff;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-badge-muted {
+  color: var(--phone-text-secondary);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.85;
+}
+
+.header-status {
+  font-size: 12px;
+  color: var(--phone-text-secondary);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-e2ee {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--phone-text-secondary);
+  line-height: 1.15;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--phone-accent);
+  flex-shrink: 0;
+}
+
+.header-action-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.header-info-btn {
+  border: none;
+  background: transparent;
+  padding: 2px;
+  margin: -2px;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.header-info-btn:hover {
+  opacity: 0.82;
+  transform: scale(1.06);
+}
+
+.video-online-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #31a24c;
+  border: 2px solid var(--phone-bg);
+}
+
+/* ---------- Vùng nội dung tin nhắn ---------- */
+.chat-messages {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+.chat-messages-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+}
+
+.chat-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 999px;
+}
+
+.chat-empty-state {
+  margin: auto;
+  text-align: center;
+  color: var(--phone-text-secondary);
+  font-size: 13px;
+  padding: 24px;
+}
+
+/* Khoảng cách giữa các cụm & trong cùng cụm */
+.msg-row {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.msg-row.is-group-start {
+  margin-top: 11px;
+}
+
+/* Khoảng thở dọc ở cấp hàng cho Emoji phóng to (giữ avatar thẳng đáy) */
+.msg-row.is-emoji-row {
+  margin-top: 6px;
+  margin-bottom: 4px;
+}
+
+.msg-row.is-emoji-row.is-group-start {
+  margin-top: 12px;
+}
+
+.msg-row:first-child {
+  margin-top: 0;
+}
+
+/* Tên thành viên trên đầu cụm (chế độ Nhóm) */
+.msg-sender-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--phone-text-secondary);
+  margin: 0 0 3px 44px;
+  line-height: 1.2;
+}
+
+/* Hàng bong bóng + avatar */
+.msg-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.msg-row.is-me .msg-line {
+  justify-content: flex-end;
+}
+
+.msg-row.is-other .msg-line {
+  justify-content: flex-start;
+}
+
+/* Slot avatar 28px + 8px gap để thẳng hàng tuyệt đối */
+.msg-avatar-slot {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.msg-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  user-select: none;
+}
+
+.msg-avatar .avatar-clip-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ---------- Bong bóng tin nhắn chuẩn Messenger (21B) ---------- */
+.msg-content-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.msg-row.is-me .msg-content-col {
+  align-items: flex-end;
+}
+
+.msg-main-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 82%;
+}
+
+.msg-row.is-me .msg-main-row {
+  max-width: 74%;
+  justify-content: flex-end;
+}
+
+.msg-main-row.is-emoji-main,
+.msg-main-row.is-sticker-main {
+  max-width: none;
+}
+
+.msg-main-row.is-media-main {
+  width: 100%;
+  max-width: 100%;
+  justify-content: flex-start;
+}
+
+.msg-row.is-me .msg-main-row.is-media-main {
+  justify-content: flex-end;
+}
+
+.msg-main-anchor {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.msg-main-anchor.is-media-anchor {
+  flex-shrink: 0;
+}
+
+.msg-bubble {
+  max-width: 100%;
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Màu nền & chữ theo phía */
+.msg-row.is-other .msg-bubble {
+  background: var(--bubble-other-bg);
+  color: var(--bubble-other-text);
+}
+
+.msg-row.is-me .msg-bubble {
+  background: var(--bubble-me-bg);
+  color: var(--bubble-me-text);
+}
+
+/* Bo góc chuẩn Messenger — Đối phương (bên trái) */
+.msg-row.is-other.pos-single .msg-bubble {
+  border-radius: 18px;
+}
+
+.msg-row.is-other.pos-first .msg-bubble {
+  border-radius: 18px 18px 18px 4px;
+}
+
+.msg-row.is-other.pos-middle .msg-bubble {
+  border-radius: 4px 18px 18px 4px;
+}
+
+.msg-row.is-other.pos-last .msg-bubble {
+  border-radius: 4px 18px 18px 18px;
+}
+
+/* Bo góc chuẩn Messenger — Tôi (bên phải) */
+.msg-row.is-me.pos-single .msg-bubble {
+  border-radius: 18px;
+}
+
+.msg-row.is-me.pos-first .msg-bubble {
+  border-radius: 18px 18px 4px 18px;
+}
+
+.msg-row.is-me.pos-middle .msg-bubble {
+  border-radius: 18px 4px 4px 18px;
+}
+
+.msg-row.is-me.pos-last .msg-bubble {
+  border-radius: 18px 4px 18px 18px;
+}
+
+/* ---------- Định dạng văn bản an toàn (Link / SĐT / @Tag) ---------- */
+.msg-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.msg-mention {
+  font-weight: 700;
+}
+
+/* ---------- Emoji phóng to không khung nền (23B) ---------- */
+.msg-bubble.msg-emoji-only {
+  background: transparent !important;
+  padding: 3px 0 1px;
+  margin: 0;
+  line-height: 1.25;
+  max-width: none;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+/* Bong bóng có khung chứa 1–3 emoji nhỏ: căn giữa cân đối cho cả <img> và Unicode */
+.msg-bubble.msg-bubble-emoji-framed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 38px;
+  text-align: center;
+}
+
+.msg-bubble.msg-bubble-emoji-framed .emoji-img {
+  margin: 0;
+  vertical-align: middle;
+}
+
+.msg-bubble.msg-emoji-only.emoji-count-1 {
+  font-size: 42px;
+}
+
+.msg-bubble.msg-emoji-only.emoji-count-multi {
+  font-size: 32px;
+}
+
+/* Ảnh Emoji Apple / Google */
+.emoji-img {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.2em;
+  margin: 0 0.04em;
+  object-fit: contain;
+  user-select: none;
+}
+
+.msg-bubble.msg-emoji-only .emoji-img {
+  display: block;
+  margin: 0;
+  vertical-align: bottom;
+}
+
+.msg-bubble.msg-emoji-only.emoji-count-1 .emoji-img {
+  width: 42px;
+  height: 42px;
+}
+
+.msg-bubble.msg-emoji-only.emoji-count-multi .emoji-img {
+  width: 32px;
+  height: 32px;
+}
+
+/* ---------- Mốc thời gian / Vạch chưa đọc / Hệ thống (31B, 32B) ---------- */
+.msg-timestamp {
+  align-self: center;
+  margin: 12px 0 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--system-text-color, var(--phone-text-secondary));
+  text-align: center;
+}
+
+.msg-unread-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--system-text-color, var(--phone-text-secondary));
+  user-select: none;
+}
+
+.msg-unread-divider .unread-line {
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+.msg-unread-divider .unread-text {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.msg-system-notice {
+  align-self: center;
+  max-width: 88%;
+  text-align: center;
+  margin: 10px auto 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--system-text-color, var(--phone-text-secondary));
+}
+
+.msg-system-notice .sys-lock-icon {
+  display: inline-block;
+  vertical-align: -1.5px;
+  margin-right: 4px;
+  opacity: 0.85;
+}
+
+.msg-system-notice .sys-action-text {
+  color: var(--accent-color, #0084ff);
+  font-weight: 700;
+}
+
+/* ---------- Nhãn Đã chuyển tiếp (30B) ---------- */
+.msg-forwarded-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--system-text-color, var(--phone-text-secondary));
+  margin: 0 0 3px 38px;
+}
+
+.msg-row.is-me .msg-forwarded-label {
+  align-self: flex-end;
+  margin: 0 4px 3px 0;
+}
+
+/* ---------- Trả lời / Trích dẫn Reply & Ghi chú / Story (28B) ---------- */
+.msg-reply-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 82%;
+}
+
+.msg-row.is-me .msg-reply-wrap {
+  align-items: flex-end;
+  max-width: 74%;
+}
+
+.msg-reply-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--system-text-color, var(--phone-text-secondary));
+  margin: 0 2px 3px;
+}
+
+.msg-reply-quote {
+  position: relative;
+  z-index: 1;
+  opacity: 0.85;
+  margin-bottom: -10px;
+  padding: 7px 11px 15px;
+  border-radius: 15px;
+  background: var(--bubble-other-bg);
+  color: var(--bubble-other-text);
+  border: 1px solid var(--phone-border);
+  font-size: 13px;
+  line-height: 1.32;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.msg-reply-quote.is-thumb-only {
+  padding: 4px 4px 13px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.msg-reply-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.msg-reply-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}
+
+.msg-reply-thumb.is-story {
+  width: 46px;
+  height: 74px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+/* ---------- Tin nhắn Hình ảnh & Lưới Album 2–6 ảnh (26B) ---------- */
+.msg-media-single {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.msg-single-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.msg-album-grid {
+  display: grid;
+  gap: 2px;
+  border-radius: 16px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.msg-album-grid.count-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.msg-album-grid.count-2 .msg-album-tile {
+  aspect-ratio: 1 / 1;
+}
+
+/* 3 ảnh: 1 ảnh trên chiếm trọn chiều ngang (2 cột) + 2 ảnh dưới bằng khít trái/phải */
+.msg-album-grid.count-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.msg-album-grid.count-3 .msg-album-tile {
+  aspect-ratio: 1 / 1;
+}
+
+.msg-album-grid.count-3 .msg-album-tile:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
+}
+
+.msg-album-grid.count-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.msg-album-grid.count-4 .msg-album-tile {
+  aspect-ratio: 1 / 1;
+}
+
+/* 5 ảnh: 2 trên + 3 dưới bằng lưới 6 cột kín khít không ô trống */
+.msg-album-grid.count-5 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.msg-album-grid.count-5 .msg-album-tile:nth-child(1),
+.msg-album-grid.count-5 .msg-album-tile:nth-child(2) {
+  grid-column: span 3;
+  aspect-ratio: 4 / 3;
+}
+
+.msg-album-grid.count-5 .msg-album-tile:nth-child(3),
+.msg-album-grid.count-5 .msg-album-tile:nth-child(4),
+.msg-album-grid.count-5 .msg-album-tile:nth-child(5) {
+  grid-column: span 2;
+  aspect-ratio: 1 / 1;
+}
+
+.msg-album-grid.count-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.msg-album-grid.count-6 .msg-album-tile {
+  aspect-ratio: 1 / 1;
+}
+
+.msg-album-tile {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.msg-album-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.msg-img-extra-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.52);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.38);
+}
+
+/* Nút tròn Chuyển tiếp (Forward) cạnh ảnh & sticker */
+.msg-forward-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.1);
+  color: var(--phone-text);
+  opacity: 0.85;
+}
+
+.phone-screen[data-theme="dark"] .msg-forward-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* ---------- Tin nhắn Sticker (27B) ---------- */
+.msg-row.is-sticker-row {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.msg-sticker-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.msg-sticker-img {
+  display: block;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* ---------- Tin nhắn Thoại Voice Note (29B) ---------- */
+.msg-bubble.msg-voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  min-width: 196px;
+  white-space: nowrap;
+}
+
+.voice-play-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 2px;
+}
+
+.msg-row.is-me .voice-play-btn {
+  background: #ffffff;
+  color: var(--accent-color, #0084ff);
+}
+
+.msg-row.is-other .voice-play-btn {
+  background: var(--accent-color, #0084ff);
+  color: #ffffff;
+}
+
+.voice-waveform {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.2px;
+  height: 22px;
+  flex: 1;
+  min-width: 96px;
+}
+
+.voice-bar {
+  width: 2.5px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  background: currentColor;
+  opacity: 0.72;
+}
+
+.msg-row.is-me .voice-bar {
+  background: rgba(255, 255, 255, 0.94);
+  opacity: 1;
+}
+
+.voice-duration {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.msg-row.is-me .voice-duration {
+  color: #ffffff;
+  opacity: 1;
+}
+
+/* ---------- Thẻ Cuộc gọi Audio / Video / Nhỡ (29B) ---------- */
+.msg-bubble.msg-call {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  min-width: 206px;
+  white-space: normal;
+}
+
+.call-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.call-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.msg-row.is-other .call-icon-circle {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--bubble-other-text);
+}
+
+.phone-screen[data-theme="dark"] .msg-row.is-other .call-icon-circle {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.msg-row.is-me .call-icon-circle {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.call-icon-circle.is-missed {
+  background: #ff3b30 !important;
+  color: #ffffff !important;
+}
+
+.call-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.call-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.call-sub {
+  font-size: 12px;
+  line-height: 1.25;
+  margin-top: 1px;
+  opacity: 0.78;
+}
+
+.msg-row.is-me .call-sub {
+  color: rgba(255, 255, 255, 0.88);
+  opacity: 1;
+}
+
+.call-callback-btn {
+  width: 100%;
+  text-align: center;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  user-select: none;
+}
+
+.msg-row.is-other .call-callback-btn {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--bubble-other-text);
+}
+
+.phone-screen[data-theme="dark"] .msg-row.is-other .call-callback-btn {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.msg-row.is-me .call-callback-btn {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* ---------- Tin đã thu hồi (30B) ---------- */
+.msg-bubble.msg-unsent {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--system-text-color, var(--phone-text-secondary)) !important;
+  border: 1px solid rgba(128, 128, 128, 0.36);
+  font-style: italic;
+  font-size: 13.5px;
+  padding: 7px 12px;
+}
+
+/* ---------- Reaction tối đa 1 icon & giãn khoảng dưới chống đè (33A) ---------- */
+.msg-row.has-reaction .msg-line {
+  margin-bottom: 15px;
+}
+
+.msg-reaction-pill {
+  position: absolute;
+  bottom: -12px;
+  right: 6px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--phone-surface-solid, var(--phone-surface));
+  border: 2px solid var(--phone-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  font-size: 12.5px;
+  line-height: 1;
+  user-select: none;
+}
+
+.phone-screen[data-theme="dark"] .msg-reaction-pill {
+  background: #262629;
+  border-color: var(--phone-bg);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+}
+
+.msg-reaction-pill .emoji-img {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* ---------- Avatar Đã xem (15px căn phải) & Trạng thái giao hàng (35B) ---------- */
+.msg-seen-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-top: 3px;
+  padding-right: 1px;
+}
+
+.msg-seen-avatar {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #60a5fa, #3b82f6);
+  color: #ffffff;
+  font-size: 7.5px;
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--phone-bg);
+  user-select: none;
+}
+
+.msg-seen-avatar .avatar-clip-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.seen-initials {
+  line-height: 1;
+}
+
+.msg-delivery-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 3px;
+  padding-right: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--system-text-color, var(--phone-text-secondary));
+  user-select: none;
+}
+
+.msg-delivery-row.is-failed {
+  color: #ff3b30 !important;
+  font-weight: 600;
+}
+
+.delivery-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Tương tác chọn trực tiếp (.is-selected) & Trạng thái xuất ảnh (.is-exporting) ---------- */
+.phone-screen:not(.is-exporting) [data-msg-id] {
+  cursor: pointer;
+  border-radius: 12px;
+  transition: outline-color 0.12s ease, background-color 0.12s ease;
+}
+
+.phone-screen:not(.is-exporting) [data-msg-id]:hover {
+  background: rgba(0, 132, 255, 0.05);
+}
+
+.phone-screen:not(.is-exporting) [data-msg-id].is-selected {
+  outline: 2px solid #0084ff;
+  outline-offset: 2px;
+  background: rgba(0, 132, 255, 0.08);
+}
+
+.phone-screen[data-theme="dark"]:not(.is-exporting) [data-msg-id].is-selected {
+  outline-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+
+/* Khi xuất ảnh: ẩn tuyệt đối scrollbar & loại bỏ mọi viền chọn/hover */
+.phone-screen.is-exporting .chat-messages {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.phone-screen.is-exporting .chat-messages::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.phone-screen.is-exporting [data-msg-id],
+.phone-screen.is-exporting [data-msg-id]:hover,
+.phone-screen.is-exporting [data-msg-id].is-selected {
+  outline: none !important;
+  background: transparent !important;
+  cursor: default !important;
+}
+
+/* Thanh đáy & Thanh điều hướng đã chuyển sang css/themes.css (Pha 3) */

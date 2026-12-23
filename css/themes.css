@@ -1,0 +1,332 @@
+/* ==========================================================================
+   THEMES.CSS — Hệ biến Light/Dark, Ảnh nền, Full-bleed/barsSolid, Thanh đáy & Nav
+   ========================================================================== */
+
+/* ---------- Hệ biến màu Light / Dark mặc định ---------- */
+.phone-screen[data-theme="light"] {
+  --phone-bg: #ffffff;
+  --phone-surface: #ffffff;
+  --phone-surface-solid: #ffffff;
+  --phone-surface-rgb: 255, 255, 255;
+  --phone-border: rgba(0, 0, 0, 0.06);
+  --phone-text: #050505;
+  --phone-text-secondary: #65676b;
+  --system-text-color: #65676b;
+  --accent-color: #0084ff;
+  --phone-accent: #0084ff;
+  --icon-color: #0084ff;
+  --bubble-me-bg: #0084ff;
+  --bubble-me-text: #ffffff;
+  --bubble-other-bg: #f0f0f0;
+  --bubble-other-text: #050505;
+  --input-pill-rgb: 240, 242, 245;
+  --input-bg-alpha: 1;
+  --home-indicator-color: #000000;
+}
+
+.phone-screen[data-theme="dark"] {
+  --phone-bg: #000000;
+  --phone-surface: #000000;
+  --phone-surface-solid: #000000;
+  --phone-surface-rgb: 0, 0, 0;
+  --phone-border: rgba(255, 255, 255, 0.1);
+  --phone-text: #f5f5f5;
+  --phone-text-secondary: #a8a8b3;
+  --system-text-color: #a8a8b3;
+  --accent-color: #0084ff;
+  --phone-accent: #0084ff;
+  --icon-color: #0084ff;
+  --bubble-me-bg: #0084ff;
+  --bubble-me-text: #ffffff;
+  --bubble-other-bg: #303030;
+  --bubble-other-text: #f5f5f5;
+  --input-pill-rgb: 38, 38, 40;
+  --input-bg-alpha: 1;
+  --home-indicator-color: #ffffff;
+}
+
+/* ---------- Đồng bộ Dark Mode cho Status Bar & Pin 2 lớp clip-path (iOS + Android) ---------- */
+.phone-screen[data-theme="dark"] .status-battery {
+  --bat-track: rgba(255, 255, 255, 0.34);
+  --bat-fill: #ffffff;
+  --bat-text-in: #111111;
+  --bat-text-out: #ffffff;
+  --bat-cap: rgba(255, 255, 255, 0.55);
+}
+
+.phone-screen[data-theme="dark"] .status-battery.is-low {
+  --bat-fill: #ff453a;
+  --bat-text-in: #ffffff;
+  --bat-text-out: #ffffff;
+}
+
+.phone-screen[data-theme="dark"] .status-battery.is-saver {
+  --bat-fill: #ffd60a;
+  --bat-text-in: #111111;
+  --bat-text-out: #ffffff;
+}
+
+.phone-screen[data-theme="dark"] .status-battery.is-charging {
+  --bat-fill: #30d158;
+  --bat-text-in: #ffffff;
+  --bat-text-out: #ffffff;
+}
+
+/* Đồng bộ màu icon riêng (--icon-color) và chữ hệ thống (--system-text-color) */
+.phone-screen .header-back,
+.phone-screen .header-actions {
+  color: var(--icon-color, var(--accent-color));
+}
+
+.phone-screen .header-unread-badge {
+  background: var(--icon-color, var(--accent-color));
+}
+
+.phone-screen .msg-timestamp,
+.phone-screen .msg-sender-name,
+.phone-screen .chat-empty-state {
+  color: var(--system-text-color, var(--phone-text-secondary));
+}
+
+/* ---------- Lớp Ảnh nền & Lớp phủ (z-index 0 & 1) ---------- */
+.chat-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  transform: translateZ(0);
+}
+
+.chat-wallpaper-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  pointer-events: none;
+}
+
+/* ---------- Full-bleed vs Khóa nền đặc (.bars-solid) ---------- */
+/* Khi có ảnh nền & không khóa đặc: thanh trên (trừ kính mờ iOS) và thanh đáy trong suốt lộ ảnh nền */
+.phone-screen.has-wallpaper:not(.bars-solid):not(.has-ios-blur) .top-chrome {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+.phone-screen.has-wallpaper:not(.bars-solid).has-ios-blur .top-chrome {
+  background: rgba(var(--phone-surface-rgb), var(--header-blur-alpha));
+}
+
+/* Khi khóa nền đặc (.bars-solid): ghi đè cả kính mờ iOS để khóa đặc tuyệt đối thanh trên & dưới */
+.phone-screen.bars-solid .top-chrome {
+  background: var(--phone-surface-solid) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid var(--phone-border) !important;
+}
+
+/* ---------- Cụm Thanh đáy + Bàn phím ảo + Điều hướng (.bottom-chrome) ---------- */
+.bottom-chrome {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+.phone-bottom-bar {
+  position: relative;
+  padding: 7px 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border-top: 1px solid transparent;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.phone-bottom-bar.is-no-nav {
+  padding-bottom: 12px;
+}
+
+.phone-screen.bars-solid .phone-bottom-bar {
+  background: var(--phone-surface-solid);
+  border-top-color: var(--phone-border);
+}
+
+.phone-screen.bars-solid .phone-nav-bar {
+  background: var(--phone-surface-solid);
+}
+
+/* Cụm 4 icon kiểu full (trái) */
+.bottom-left-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bottom-icon-btn {
+  color: var(--icon-color, var(--accent-color));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  line-height: 1;
+}
+
+.bottom-icon-btn svg {
+  display: block;
+}
+
+/* Viên thuốc ô nhập liệu — chỉ điều chỉnh alpha màu nền, giữ chữ & icon sắc nét */
+.bottom-input-pill {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(var(--input-pill-rgb), var(--input-bg-alpha));
+  padding: 0 7px 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phone-bottom-bar.layout-compact .bottom-input-pill {
+  padding: 0 7px 0 6px;
+  gap: 7px;
+}
+
+.bottom-input-placeholder {
+  flex: 1;
+  min-width: 0;
+  color: var(--phone-text-secondary);
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bottom-pill-icon {
+  color: var(--icon-color, var(--accent-color));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bottom-pill-icon svg {
+  display: block;
+}
+
+.bottom-pill-right-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+/* Nút cảm xúc nhanh góc phải (Like / Emoji / Ảnh 26x26px) */
+.bottom-quick-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--icon-color, var(--accent-color));
+  line-height: 1;
+}
+
+.bottom-quick-btn.is-emoji {
+  font-size: 22px;
+}
+
+.bottom-quick-btn.is-emoji .emoji-img {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.bottom-quick-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+  border-radius: 5px;
+}
+
+/* ---------- Thanh điều hướng đáy (navBarStyle + navBarFlip) ---------- */
+.phone-nav-bar {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  user-select: none;
+}
+
+/* iOS Home Indicator (~5px bo tròn 2 đầu, đen đặc nền sáng / trắng đặc nền tối) */
+.phone-nav-bar.nav-ios-home {
+  height: 21px;
+  padding-bottom: 4px;
+  align-items: flex-end;
+}
+
+.nav-home-pill {
+  width: 134px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--home-indicator-color, #000000);
+}
+
+/* Android Gesture Pill */
+.phone-nav-bar.nav-android-gesture {
+  height: 18px;
+  padding-bottom: 5px;
+  align-items: flex-end;
+}
+
+.nav-gesture-pill {
+  width: 108px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--home-indicator-color, #000000);
+  opacity: 0.78;
+}
+
+/* Android 3 nút (Samsung / Pixel) */
+.phone-nav-bar.nav-android-3btn {
+  height: 42px;
+  padding: 0 36px;
+  justify-content: space-between;
+  color: var(--phone-text);
+}
+
+.phone-nav-bar.nav-android-3btn.is-flipped {
+  flex-direction: row-reverse;
+}
+
+.nav-3btn-item {
+  width: 44px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78;
+}
+
+.nav-3btn-item svg {
+  display: block;
+}

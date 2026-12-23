@@ -1,0 +1,271 @@
+/* ==========================================================================
+   KEYBOARD.CSS — Bàn phím ảo QWERTY tĩnh cho iOS & Android (Sáng / Tối)
+   ========================================================================== */
+
+.virtual-keyboard {
+  flex-shrink: 0;
+  width: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   1. BÀN PHÍM iOS (4 hàng QWERTY chuẩn)
+   ========================================================================== */
+.virtual-keyboard.kb-ios {
+  --kb-bg: #d1d5db;
+  --kb-key-bg: #ffffff;
+  --kb-key-text: #000000;
+  --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
+  --kb-fn-bg: #acb3bf;
+  --kb-fn-text: #000000;
+  --kb-toolbar-text: #4b5563;
+
+  background: var(--kb-bg);
+  padding: 8px 3px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phone-screen[data-theme="dark"] .virtual-keyboard.kb-ios {
+  --kb-bg: #1c1c1e;
+  --kb-key-bg: #46464a;
+  --kb-key-text: #ffffff;
+  --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  --kb-fn-bg: #2c2c2e;
+  --kb-fn-text: #ffffff;
+  --kb-toolbar-text: #9ca3af;
+}
+
+.kb-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.kb-ios .kb-row-2 {
+  padding: 0 16px;
+}
+
+.kb-ios .kb-key {
+  flex: 1;
+  min-width: 0;
+  height: 39px;
+  border-radius: 5px;
+  background: var(--kb-key-bg);
+  color: var(--kb-key-text);
+  box-shadow: var(--kb-key-shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.kb-ios .kb-key.is-fn {
+  background: var(--kb-fn-bg);
+  color: var(--kb-fn-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kb-ios .kb-key.is-shift,
+.kb-ios .kb-key.is-backspace {
+  flex: 0 0 40px;
+}
+
+.kb-ios .kb-key.is-shift {
+  margin-right: 5px;
+}
+
+.kb-ios .kb-key.is-backspace {
+  margin-left: 5px;
+}
+
+.kb-ios .kb-key.is-123 {
+  flex: 0 0 46px;
+  font-size: 14px;
+}
+
+.kb-ios .kb-key.is-globe {
+  flex: 0 0 38px;
+}
+
+.kb-ios .kb-key.is-space {
+  flex: 1;
+  font-size: 14px;
+}
+
+.kb-ios .kb-key.is-return {
+  flex: 0 0 78px;
+  font-size: 14px;
+  background: var(--kb-fn-bg);
+}
+
+.kb-ios-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 18px 0;
+  color: var(--kb-toolbar-text);
+}
+
+/* ==========================================================================
+   2. BÀN PHÍM ANDROID / GBOARD (Dải gợi ý + 4 hàng QWERTY)
+   ========================================================================== */
+.virtual-keyboard.kb-android {
+  --kb-bg: #eceff4;
+  --kb-strip-bg: #e5e9f0;
+  --kb-key-bg: #ffffff;
+  --kb-key-text: #111827;
+  --kb-key-shadow: 0 1px 0 rgba(15, 23, 42, 0.16);
+  --kb-fn-bg: #d8dee9;
+  --kb-fn-text: #1f2937;
+  --kb-sub-text: #6b7280;
+  --kb-enter-bg: var(--accent-color, #0084ff);
+  --kb-enter-text: #ffffff;
+
+  background: var(--kb-bg);
+  padding: 0 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone-screen[data-theme="dark"] .virtual-keyboard.kb-android {
+  --kb-bg: #1b1b1f;
+  --kb-strip-bg: #141418;
+  --kb-key-bg: #2f3036;
+  --kb-key-text: #f3f4f6;
+  --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  --kb-fn-bg: #24252b;
+  --kb-fn-text: #e5e7eb;
+  --kb-sub-text: #9ca3af;
+}
+
+.kb-android-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  height: 30px;
+  margin: 0 -4px;
+  padding: 0 8px;
+  background: var(--kb-strip-bg);
+  border-top: 1px solid rgba(128, 128, 128, 0.14);
+  font-size: 12.5px;
+  color: var(--kb-key-text);
+}
+
+.kb-android-strip span {
+  text-align: center;
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-android-strip span + span {
+  border-left: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.kb-android .kb-row {
+  gap: 4.5px;
+}
+
+.kb-android .kb-row-2 {
+  padding: 0 14px;
+}
+
+.kb-android .kb-key {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  border-radius: 6px;
+  background: var(--kb-key-bg);
+  color: var(--kb-key-text);
+  box-shadow: var(--kb-key-shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17.5px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.kb-android .kb-key-num {
+  position: absolute;
+  top: 2px;
+  right: 3.5px;
+  font-size: 8px;
+  color: var(--kb-sub-text);
+  line-height: 1;
+}
+
+.kb-android .kb-key.is-fn {
+  background: var(--kb-fn-bg);
+  color: var(--kb-fn-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.kb-android .kb-key.is-shift,
+.kb-android .kb-key.is-backspace {
+  flex: 0 0 42px;
+}
+
+.kb-android .kb-key.is-123 {
+  flex: 0 0 48px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.kb-android .kb-key.is-comma,
+.kb-android .kb-key.is-dot,
+.kb-android .kb-key.is-emoji {
+  flex: 0 0 32px;
+  font-size: 15px;
+}
+
+.kb-android .kb-key.is-space {
+  flex: 1;
+  font-size: 12px;
+  color: var(--kb-sub-text);
+}
+
+.kb-android .kb-key.is-enter {
+  flex: 0 0 46px;
+  border-radius: 999px;
+  background: var(--kb-enter-bg);
+  color: var(--kb-enter-text);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   3. ĐỒNG BỘ LIỀN KHỐI THANH NHẬP & THANH ĐIỀU HƯỚNG KHI MỞ BÀN PHÍM ẢO
+   ========================================================================== */
+.phone-screen .bottom-chrome:has(.virtual-keyboard) .phone-bottom-bar {
+  background: var(--phone-surface-solid);
+  border-top-color: var(--phone-border);
+}
+
+.phone-screen[data-theme="light"] .bottom-chrome .virtual-keyboard.kb-ios + .phone-nav-bar {
+  background: #d1d5db;
+}
+
+.phone-screen[data-theme="dark"] .bottom-chrome .virtual-keyboard.kb-ios + .phone-nav-bar {
+  background: #1c1c1e;
+}
+
+.phone-screen[data-theme="light"] .bottom-chrome .virtual-keyboard.kb-android + .phone-nav-bar {
+  background: #eceff4;
+}
+
+.phone-screen[data-theme="dark"] .bottom-chrome .virtual-keyboard.kb-android + .phone-nav-bar {
+  background: #1b1b1f;
+}
+
