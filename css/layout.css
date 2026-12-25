@@ -1861,6 +1861,20 @@ body {
   gap: 10px;
 }
 
+.ai-preset-row {
+  margin-bottom: 2px;
+}
+
+.ai-baseurl-label {
+  margin-top: 4px;
+}
+
+.ai-openrouter-filter {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
 .ai-key-input-wrap {
   position: relative;
   display: flex;

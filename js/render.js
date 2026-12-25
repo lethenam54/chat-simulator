@@ -1131,9 +1131,9 @@
   function renderMessengerLikeSvg() {
     // Ngón cái bo cong mềm tô đặc có khe mảnh tách cổ tay chuẩn Messenger
     return (
-      '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
-        '<rect x="2.1" y="10.3" width="4.4" height="10.5" rx="2.1"/>' +
-        '<path d="M8.35 10.65c0-.48.17-.94.48-1.3l3.15-3.8c.52-.62.85-1.39.96-2.2l.1-.72c.1-.75.79-1.26 1.54-1.12 1.44.27 2.41 1.64 2.16 3.09l-.48 2.75h3.38c1.56 0 2.72 1.44 2.38 2.96l-1.3 5.82c-.37 1.64-1.82 2.81-3.5 2.81H10.6c-1.24 0-2.25-1.01-2.25-2.25v-6.04z"/>' +
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">' +
+        '<rect x="2.2" y="10.4" width="4.1" height="10.1" rx="1.6"/>' +
+        '<path d="M8.1 11.4c0-.6.2-1.2.6-1.7l3.2-4.8c.4-.6.6-1.2.7-1.9.1-.8.8-1.3 1.6-1.3 1.2 0 2.1 1 2 2.2l-.4 4.1c-.1.6.4 1.1 1 1.1h2.7c1.6 0 2.8 1.5 2.5 3.1l-1.1 6.1c-.2 1.3-1.3 2.2-2.6 2.2H9.7c-.9 0-1.6-.7-1.6-1.6v-7.5z"/>' +
       '</svg>'
     );
   }

@@ -30,11 +30,57 @@
   var MAX_OVERLOAD_RETRIES = 2;
   var OVERLOAD_RETRY_DELAY_MS = 2500;
 
+  var OPENAI_PRESETS = {
+    groq: {
+      id: 'groq',
+      label: 'Groq',
+      shortLabel: 'Groq',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      recommendedModels: [
+        'openai/gpt-oss-120b',
+        'openai/gpt-oss-20b',
+        'qwen/qwen3.8-27b'
+      ]
+    },
+    openrouter: {
+      id: 'openrouter',
+      label: 'OpenRouter (Miễn phí)',
+      shortLabel: 'OpenRouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      recommendedModels: [
+        'openrouter/free'
+      ]
+    },
+    sambanova: {
+      id: 'sambanova',
+      label: 'SambaNova',
+      shortLabel: 'SambaNova',
+      baseUrl: 'https://api.sambanova.ai/v1',
+      recommendedModels: []
+    },
+    cerebras: {
+      id: 'cerebras',
+      label: 'Cerebras',
+      shortLabel: 'Cerebras',
+      baseUrl: 'https://api.cerebras.ai/v1',
+      recommendedModels: []
+    },
+    custom: {
+      id: 'custom',
+      label: 'Tự nhập Base URL',
+      shortLabel: 'OpenAI',
+      baseUrl: DEFAULT_OPENAI_BASE,
+      recommendedModels: []
+    }
+  };
+
   var DEFAULT_SETTINGS = {
     provider: 'gemini',
+    openaiPreset: 'groq',
     baseUrl: DEFAULT_OPENAI_BASE,
     model: DEFAULT_GEMINI_MODEL,
-    rememberKey: false
+    rememberKey: false,
+    openRouterShowPaid: false
   };
 
   var IDEA_PRESETS = {
@@ -68,17 +114,17 @@
     }
   };
 
-  // Trạng thái nội bộ của module (apiKey luôn giữ trong RAM; chỉ ghi localStorage nếu rememberKey === true)
-  var settings = loadSettingsFromStorage();
-  var ramApiKey = settings._loadedApiKey || '';
-  delete settings._loadedApiKey;
+  // Trạng thái nội bộ của module (apiKey luôn giữ trong RAM theo từng preset/provider; chỉ ghi localStorage nếu rememberKey === true)
+  var loadedInit = loadSettingsFromStorage();
+  var settings = loadedInit.settings;
+  var ramApiKeys = loadedInit.ramApiKeys;
 
   var activeAbortController = null;
   var isGenerating = false;
   var isTestingConn = false;
   var isLoadingModels = false;
   var isCustomModelMode = false;
-  var loadedModelsCache = { gemini: null, openai_compat: null };
+  var loadedModelsCache = {}; // { [profileKey]: { baseUrl, rawNames } }
 
   // Kết quả kiểm duyệt hiện tại trong Modal
   var currentPreview = null; // { payload, items: [{ msg, selected, meta }], rawText }
@@ -125,42 +171,192 @@
     return val.replace(/\/+$/, '');
   }
 
+  function isOpenRouterBaseUrl(url) {
+    return /^https?:\/\/(?:[^/]*\.)?openrouter\.ai(?:\/|:|$)/i.test(String(url || '').trim());
+  }
+
+  function isOpenRouterFreeModel(modelId) {
+    var id = String(modelId || '').trim().toLowerCase();
+    return id === 'openrouter/free' || /:free$/i.test(id);
+  }
+
+  function detectOpenAiPresetByUrl(url) {
+    var norm = cleanBaseUrl(url).toLowerCase();
+    if (/^https?:\/\/(?:[^/]*\.)?groq\.com(?:\/|:|$)/i.test(norm)) return 'groq';
+    if (/^https?:\/\/(?:[^/]*\.)?openrouter\.ai(?:\/|:|$)/i.test(norm)) return 'openrouter';
+    if (/^https?:\/\/(?:[^/]*\.)?sambanova\.ai(?:\/|:|$)/i.test(norm)) return 'sambanova';
+    if (/^https?:\/\/(?:[^/]*\.)?cerebras\.ai(?:\/|:|$)/i.test(norm)) return 'cerebras';
+    return 'custom';
+  }
+
+  function createDefaultProfiles() {
+    return {
+      gemini: {
+        baseUrl: '',
+        model: DEFAULT_GEMINI_MODEL
+      },
+      'openai:groq': {
+        baseUrl: OPENAI_PRESETS.groq.baseUrl,
+        model: OPENAI_PRESETS.groq.recommendedModels[0]
+      },
+      'openai:openrouter': {
+        baseUrl: OPENAI_PRESETS.openrouter.baseUrl,
+        model: OPENAI_PRESETS.openrouter.recommendedModels[0]
+      },
+      'openai:sambanova': {
+        baseUrl: OPENAI_PRESETS.sambanova.baseUrl,
+        model: ''
+      },
+      'openai:cerebras': {
+        baseUrl: OPENAI_PRESETS.cerebras.baseUrl,
+        model: ''
+      },
+      'openai:custom': {
+        baseUrl: DEFAULT_OPENAI_BASE,
+        model: ''
+      }
+    };
+  }
+
+  function getProfileKey(provider, preset) {
+    if (provider === 'gemini') return 'gemini';
+    var p = OPENAI_PRESETS[preset] ? preset : 'custom';
+    return 'openai:' + p;
+  }
+
+  function getActiveProfileKey() {
+    return getProfileKey(settings.provider, settings.openaiPreset);
+  }
+
+  function ensureProfile(profileKey) {
+    if (!settings.profiles || typeof settings.profiles !== 'object') {
+      settings.profiles = createDefaultProfiles();
+    }
+    if (!settings.profiles[profileKey]) {
+      var defaults = createDefaultProfiles();
+      settings.profiles[profileKey] = defaults[profileKey]
+        ? Object.assign({}, defaults[profileKey])
+        : { baseUrl: DEFAULT_OPENAI_BASE, model: '' };
+    }
+    return settings.profiles[profileKey];
+  }
+
+  function syncActiveToProfile() {
+    var pKey = getActiveProfileKey();
+    var prof = ensureProfile(pKey);
+    prof.model = String(settings.model || '').trim();
+    if (settings.provider === 'openai_compat') {
+      prof.baseUrl = cleanBaseUrl(settings.baseUrl);
+    }
+  }
+
   function loadSettingsFromStorage() {
+    var defaults = createDefaultProfiles();
     var out = {
       provider: DEFAULT_SETTINGS.provider,
-      baseUrl: DEFAULT_SETTINGS.baseUrl,
+      openaiPreset: DEFAULT_SETTINGS.openaiPreset,
+      baseUrl: defaults['openai:groq'].baseUrl,
       model: DEFAULT_SETTINGS.model,
       rememberKey: DEFAULT_SETTINGS.rememberKey,
-      _loadedApiKey: ''
+      openRouterShowPaid: DEFAULT_SETTINGS.openRouterShowPaid,
+      profiles: defaults
     };
+    var keysMap = {};
+
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return out;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return out;
-      out.provider = parsed.provider === 'openai_compat' ? 'openai_compat' : 'gemini';
-      out.baseUrl = cleanBaseUrl(parsed.baseUrl || DEFAULT_OPENAI_BASE);
-      var savedModel = typeof parsed.model === 'string' ? parsed.model.trim() : '';
-      out.model = savedModel || (out.provider === 'gemini' ? DEFAULT_GEMINI_MODEL : '');
-      out.rememberKey = Boolean(parsed.rememberKey);
-      if (out.rememberKey && typeof parsed.apiKey === 'string') {
-        out._loadedApiKey = parsed.apiKey.trim();
+      if (!raw) {
+        return { settings: out, ramApiKeys: keysMap };
       }
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') {
+        return { settings: out, ramApiKeys: keysMap };
+      }
+
+      out.provider = parsed.provider === 'openai_compat' ? 'openai_compat' : 'gemini';
+      out.rememberKey = Boolean(parsed.rememberKey);
+      out.openRouterShowPaid = Boolean(parsed.openRouterShowPaid);
+
+      if (parsed.profiles && typeof parsed.profiles === 'object') {
+        Object.keys(out.profiles).forEach(function (pk) {
+          var savedProf = parsed.profiles[pk];
+          if (!savedProf || typeof savedProf !== 'object') return;
+          if (typeof savedProf.baseUrl === 'string' && savedProf.baseUrl.trim()) {
+            out.profiles[pk].baseUrl = cleanBaseUrl(savedProf.baseUrl);
+          }
+          if (typeof savedProf.model === 'string') {
+            var m = savedProf.model.trim();
+            if (m || pk !== 'gemini') {
+              out.profiles[pk].model = m;
+            }
+          }
+          if (out.rememberKey && typeof savedProf.apiKey === 'string' && savedProf.apiKey.trim()) {
+            keysMap[pk] = savedProf.apiKey.trim();
+          }
+        });
+        out.openaiPreset = OPENAI_PRESETS[parsed.openaiPreset]
+          ? parsed.openaiPreset
+          : detectOpenAiPresetByUrl(parsed.baseUrl || DEFAULT_OPENAI_BASE);
+      } else {
+        // Di chuyển cấu hình cũ (v1 trước khi có profiles)
+        var legacyBase = cleanBaseUrl(parsed.baseUrl || DEFAULT_OPENAI_BASE);
+        var legacyPreset = detectOpenAiPresetByUrl(legacyBase);
+        out.openaiPreset = legacyPreset;
+        var legacyModel = typeof parsed.model === 'string' ? parsed.model.trim() : '';
+        var legacyKey = (out.rememberKey && typeof parsed.apiKey === 'string') ? parsed.apiKey.trim() : '';
+
+        if (out.provider === 'gemini') {
+          out.profiles.gemini.model = legacyModel || DEFAULT_GEMINI_MODEL;
+          if (legacyKey) keysMap.gemini = legacyKey;
+        } else {
+          var oaiKey = getProfileKey('openai_compat', legacyPreset);
+          out.profiles[oaiKey].baseUrl = legacyBase;
+          out.profiles[oaiKey].model = legacyModel;
+          if (legacyKey) keysMap[oaiKey] = legacyKey;
+        }
+      }
+
+      var activeKey = getProfileKey(out.provider, out.openaiPreset);
+      var activeProf = out.profiles[activeKey] || out.profiles.gemini;
+      out.baseUrl = out.provider === 'openai_compat'
+        ? cleanBaseUrl(activeProf.baseUrl || (OPENAI_PRESETS[out.openaiPreset] && OPENAI_PRESETS[out.openaiPreset].baseUrl) || DEFAULT_OPENAI_BASE)
+        : cleanBaseUrl(out.profiles['openai:' + out.openaiPreset].baseUrl || DEFAULT_OPENAI_BASE);
+      out.model = activeProf.model || (out.provider === 'gemini' ? DEFAULT_GEMINI_MODEL : '');
     } catch (err) {
       // Bỏ qua nếu localStorage bị chặn hoặc hỏng
     }
-    return out;
+    return { settings: out, ramApiKeys: keysMap };
   }
 
   function persistSettings() {
+    syncActiveToProfile();
+    var serializedProfiles = {};
+    var allKeys = Object.keys(settings.profiles || {});
+    for (var i = 0; i < allKeys.length; i++) {
+      var pk = allKeys[i];
+      var prof = settings.profiles[pk] || {};
+      var item = {
+        baseUrl: pk === 'gemini' ? '' : cleanBaseUrl(prof.baseUrl),
+        model: String(prof.model || '').trim()
+      };
+      if (settings.rememberKey && ramApiKeys[pk]) {
+        item.apiKey = String(ramApiKeys[pk]).trim();
+      }
+      serializedProfiles[pk] = item;
+    }
+
     var data = {
       provider: settings.provider === 'openai_compat' ? 'openai_compat' : 'gemini',
+      openaiPreset: OPENAI_PRESETS[settings.openaiPreset] ? settings.openaiPreset : 'custom',
       baseUrl: cleanBaseUrl(settings.baseUrl),
       model: String(settings.model || '').trim(),
-      rememberKey: Boolean(settings.rememberKey)
+      rememberKey: Boolean(settings.rememberKey),
+      openRouterShowPaid: Boolean(settings.openRouterShowPaid),
+      profiles: serializedProfiles
     };
-    if (data.rememberKey && ramApiKey) {
-      data.apiKey = ramApiKey;
+    var activeKey = getApiKey();
+    if (data.rememberKey && activeKey) {
+      data.apiKey = activeKey;
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -170,14 +366,18 @@
   }
 
   function clearSavedSettings() {
-    ramApiKey = '';
+    ramApiKeys = {};
     isCustomModelMode = false;
-    loadedModelsCache = { gemini: null, openai_compat: null };
+    loadedModelsCache = {};
+    var defaults = createDefaultProfiles();
     settings = {
       provider: DEFAULT_SETTINGS.provider,
-      baseUrl: DEFAULT_SETTINGS.baseUrl,
+      openaiPreset: DEFAULT_SETTINGS.openaiPreset,
+      baseUrl: defaults['openai:groq'].baseUrl,
       model: DEFAULT_GEMINI_MODEL,
-      rememberKey: false
+      rememberKey: false,
+      openRouterShowPaid: false,
+      profiles: defaults
     };
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -242,7 +442,7 @@
     };
   }
 
-  function organizeOpenAiModels(rawList) {
+  function organizeOpenAiModels(rawList, preferredList) {
     var seen = {};
     var unique = [];
     for (var i = 0; i < rawList.length; i++) {
@@ -250,21 +450,40 @@
       if (!clean) continue;
       var k = clean.toLowerCase();
       if (!seen[k]) {
-        seen[k] = true;
+        seen[k] = clean;
         unique.push(clean);
       }
     }
     unique.sort();
-    var recommended = unique.filter(function (n) {
-      return /(?:mini|flash|gpt-4|gpt-5|claude|deepseek)/i.test(n) && !/(?:embed|whisper|tts|dall-e|moderation|realtime|audio|transcribe)/i.test(n);
+
+    var recommended = [];
+    var recSet = {};
+    if (Array.isArray(preferredList)) {
+      for (var p = 0; p < preferredList.length; p++) {
+        var prefLower = String(preferredList[p] || '').trim().toLowerCase();
+        if (prefLower && seen[prefLower] && !recSet[seen[prefLower]]) {
+          recommended.push(seen[prefLower]);
+          recSet[seen[prefLower]] = true;
+        }
+      }
+    }
+
+    var heuristic = unique.filter(function (n) {
+      if (recSet[n]) return false;
+      return /(?:mini|flash|gpt-4|gpt-5|gpt-oss|qwen|llama|claude|deepseek|gemma|free)/i.test(n) &&
+        !/(?:embed|whisper|tts|dall-e|moderation|realtime|audio|transcribe|guard|vision-preview)/i.test(n);
     });
+
+    for (var h = 0; h < heuristic.length && recommended.length < 10; h++) {
+      recommended.push(heuristic[h]);
+      recSet[heuristic[h]] = true;
+    }
+
     if (recommended.length === 0) {
       recommended = unique.slice(0, 8);
-    } else if (recommended.length > 10) {
-      recommended = recommended.slice(0, 10);
+      recommended.forEach(function (n) { recSet[n] = true; });
     }
-    var recSet = {};
-    recommended.forEach(function (n) { recSet[n] = true; });
+
     var others = unique.filter(function (n) { return !recSet[n]; });
     return {
       recommended: recommended,
@@ -275,8 +494,9 @@
 
   function getModelGroupsForProvider(provider) {
     if (provider === 'gemini') {
-      if (loadedModelsCache.gemini && Array.isArray(loadedModelsCache.gemini.all) && loadedModelsCache.gemini.all.length > 0) {
-        return loadedModelsCache.gemini;
+      var gemCache = loadedModelsCache.gemini;
+      if (gemCache && Array.isArray(gemCache.rawNames) && gemCache.rawNames.length > 0) {
+        return organizeGeminiModels(gemCache.rawNames);
       }
       return {
         recommended: RECOMMENDED_GEMINI_MODELS.slice(),
@@ -285,18 +505,40 @@
       };
     }
 
-    if (loadedModelsCache.openai_compat && Array.isArray(loadedModelsCache.openai_compat.all) && loadedModelsCache.openai_compat.all.length > 0) {
-      return loadedModelsCache.openai_compat;
+    var pKey = getActiveProfileKey();
+    var presetObj = OPENAI_PRESETS[settings.openaiPreset] || OPENAI_PRESETS.custom;
+    var curBase = cleanBaseUrl(settings.baseUrl);
+    var cached = loadedModelsCache[pKey];
+    if (cached && cached.baseUrl === curBase && Array.isArray(cached.rawNames) && cached.rawNames.length > 0) {
+      var names = cached.rawNames.slice();
+      if (isOpenRouterBaseUrl(curBase) && !settings.openRouterShowPaid) {
+        names = names.filter(isOpenRouterFreeModel);
+      }
+      return organizeOpenAiModels(names, presetObj.recommendedModels);
     }
-    return { recommended: [], others: [], all: [] };
+
+    var presetRecs = Array.isArray(presetObj.recommendedModels) ? presetObj.recommendedModels.slice() : [];
+    return {
+      recommended: presetRecs,
+      others: [],
+      all: presetRecs.slice()
+    };
   }
 
-  function getApiKey() {
-    return String(ramApiKey || '').trim();
+  function getApiKey(profileKey) {
+    var k = profileKey || getActiveProfileKey();
+    return String(ramApiKeys[k] || '').trim();
+  }
+
+  function setApiKey(val, profileKey) {
+    var k = profileKey || getActiveProfileKey();
+    ramApiKeys[k] = String(val || '').trim();
   }
 
   function hasValidConfig() {
-    return Boolean(getApiKey() && cleanModelName(settings.model));
+    var hasKey = Boolean(getApiKey()) ||
+      (settings.provider === 'openai_compat' && /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i.test(cleanBaseUrl(settings.baseUrl)));
+    return Boolean(hasKey && cleanModelName(settings.model));
   }
 
   function notifyToast(msg) {
@@ -1252,7 +1494,7 @@
             })
             .filter(Boolean);
           var organized = organizeGeminiModels(rawNames);
-          loadedModelsCache.gemini = organized;
+          loadedModelsCache.gemini = { baseUrl: GEMINI_API_BASE, rawNames: rawNames };
           return organized;
         })
         .catch(function (err) {
@@ -1265,6 +1507,8 @@
 
     // OpenAI-compatible
     var baseUrl = cleanBaseUrl(settings.baseUrl);
+    var pKey = getActiveProfileKey();
+    var presetObj = OPENAI_PRESETS[settings.openaiPreset] || OPENAI_PRESETS.custom;
     var headers = {};
     if (apiKey) {
       headers['Authorization'] = 'Bearer ' + apiKey;
@@ -1279,8 +1523,18 @@
         var rawNames = arr
           .map(function (m) { return m && m.id ? String(m.id).trim() : ''; })
           .filter(Boolean);
-        var organized = organizeOpenAiModels(rawNames);
-        loadedModelsCache.openai_compat = organized;
+        loadedModelsCache[pKey] = { baseUrl: baseUrl, rawNames: rawNames };
+
+        var filtered = rawNames.slice();
+        var filteredOutPaid = 0;
+        if (isOpenRouterBaseUrl(baseUrl) && !settings.openRouterShowPaid) {
+          filtered = rawNames.filter(isOpenRouterFreeModel);
+          filteredOutPaid = Math.max(0, rawNames.length - filtered.length);
+        }
+        var organized = organizeOpenAiModels(filtered, presetObj.recommendedModels);
+        organized.totalRawCount = rawNames.length;
+        organized.filteredOutPaid = filteredOutPaid;
+        organized.isOpenRouter = isOpenRouterBaseUrl(baseUrl);
         return organized;
       })
       .catch(function (err) {
@@ -1289,6 +1543,38 @@
         }
         throw err;
       });
+  }
+
+  function isResponseFormatHttp400(resp) {
+    if (!resp || resp.status !== 400) return false;
+    var detail = (extractApiErrorMessage(resp.json, resp.text) || '') + ' ' + String(resp.text || '');
+    return /response_format|json_object|json mode|structured output/i.test(detail);
+  }
+
+  function openAiChatCompletionWithJsonFallback(baseUrl, reqHeaders, bodyObj, signal, onRetryStatus) {
+    function sendBody(payload) {
+      return executeWithOverloadRetry(
+        function () {
+          return window.fetch(baseUrl + '/chat/completions', {
+            method: 'POST',
+            headers: reqHeaders,
+            body: JSON.stringify(payload),
+            signal: signal
+          });
+        },
+        signal,
+        onRetryStatus
+      );
+    }
+
+    return sendBody(bodyObj).then(function (resp) {
+      if (!resp.ok && bodyObj && bodyObj.response_format && isResponseFormatHttp400(resp)) {
+        var fallbackBody = Object.assign({}, bodyObj);
+        delete fallbackBody.response_format;
+        return sendBody(fallbackBody);
+      }
+      return resp;
+    });
   }
 
   function requestAiGeneration(prompts, signal, onRetryStatus) {
@@ -1398,18 +1684,7 @@
       max_tokens: 4096
     };
 
-    return executeWithOverloadRetry(
-      function () {
-        return window.fetch(baseUrl + '/chat/completions', {
-          method: 'POST',
-          headers: reqHeaders,
-          body: JSON.stringify(oaiBody),
-          signal: signal
-        });
-      },
-      signal,
-      onRetryStatus
-    )
+    return openAiChatCompletionWithJsonFallback(baseUrl, reqHeaders, oaiBody, signal, onRetryStatus)
       .then(function (resp) {
         if (!resp.ok) {
           throw new Error(mapHttpErrorToVietnamese(resp.status, extractApiErrorMessage(resp.json, resp.text)));
@@ -1489,18 +1764,19 @@
     var baseUrl = cleanBaseUrl(settings.baseUrl);
     var headers = { 'Content-Type': 'application/json' };
     if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
-    return window.fetch(baseUrl + '/chat/completions', {
-      method: 'POST',
-      headers: headers,
-      body: JSON.stringify({
+    return openAiChatCompletionWithJsonFallback(
+      baseUrl,
+      headers,
+      {
         model: model,
         messages: [{ role: 'user', content: 'Trả về JSON {"ok":true}' }],
         response_format: { type: 'json_object' },
         max_tokens: 32,
         temperature: 0
-      })
-    })
-      .then(safeReadJsonResponse)
+      },
+      undefined,
+      null
+    )
       .then(function (resp) {
         if (!resp.ok) {
           throw new Error(mapHttpErrorToVietnamese(resp.status, extractApiErrorMessage(resp.json, resp.text)));
@@ -1550,7 +1826,8 @@
 
     if (badge) {
       if (configured) {
-        badge.textContent = 'Đã cấu hình (' + (settings.provider === 'gemini' ? 'Gemini' : 'OpenAI') + ')';
+        var presetShort = (OPENAI_PRESETS[settings.openaiPreset] && OPENAI_PRESETS[settings.openaiPreset].shortLabel) || 'OpenAI';
+        badge.textContent = 'Đã cấu hình (' + (settings.provider === 'gemini' ? 'Gemini' : presetShort) + ')';
         badge.className = 'ai-conn-badge is-ready';
       } else {
         badge.textContent = 'Chưa có Key — vẫn dùng được Copy Prompt';
@@ -1620,19 +1897,35 @@
       btn.classList.toggle('is-active', btn.getAttribute('data-ai-provider') === settings.provider);
     });
 
+    var isOpenAi = settings.provider === 'openai_compat';
     var baseWrap = document.getElementById('ai-baseurl-wrap');
     if (baseWrap) {
-      baseWrap.classList.toggle('is-hidden', settings.provider !== 'openai_compat');
+      baseWrap.classList.toggle('is-hidden', !isOpenAi);
     }
+
+    var presetBtns = document.querySelectorAll('#ai-openai-presets [data-ai-preset]');
+    presetBtns.forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-ai-preset') === settings.openaiPreset);
+    });
 
     var baseIn = document.getElementById('ai-baseurl-input');
     if (baseIn && document.activeElement !== baseIn) {
       baseIn.value = settings.baseUrl || DEFAULT_OPENAI_BASE;
     }
 
+    var paidWrap = document.getElementById('ai-openrouter-paid-wrap');
+    var paidChk = document.getElementById('ai-openrouter-show-paid');
+    var showOrFilter = isOpenAi && (settings.openaiPreset === 'openrouter' || isOpenRouterBaseUrl(settings.baseUrl));
+    if (paidWrap) {
+      paidWrap.classList.toggle('is-hidden', !showOrFilter);
+    }
+    if (paidChk) {
+      paidChk.checked = Boolean(settings.openRouterShowPaid);
+    }
+
     var keyIn = document.getElementById('ai-apikey-input');
     if (keyIn && document.activeElement !== keyIn) {
-      keyIn.value = ramApiKey || '';
+      keyIn.value = getApiKey();
     }
 
     var remChk = document.getElementById('ai-remember-key');
@@ -2212,50 +2505,111 @@
     });
 
     // 2. Chọn Provider (Gemini / OpenAI-Compatible)
+    function activateProfile(nextProvider, nextPreset) {
+      syncActiveToProfile();
+      settings.provider = nextProvider === 'openai_compat' ? 'openai_compat' : 'gemini';
+      if (settings.provider === 'openai_compat' && nextPreset && OPENAI_PRESETS[nextPreset]) {
+        settings.openaiPreset = nextPreset;
+      }
+
+      var targetKey = getActiveProfileKey();
+      var prof = ensureProfile(targetKey);
+
+      if (settings.provider === 'gemini') {
+        settings.model = prof.model || DEFAULT_GEMINI_MODEL;
+        var gGroups = getModelGroupsForProvider('gemini');
+        isCustomModelMode = gGroups.all.indexOf(cleanModelName(settings.model)) === -1;
+      } else {
+        var presetObj = OPENAI_PRESETS[settings.openaiPreset] || OPENAI_PRESETS.custom;
+        if (settings.openaiPreset !== 'custom') {
+          settings.baseUrl = presetObj.baseUrl;
+          prof.baseUrl = presetObj.baseUrl;
+        } else {
+          settings.baseUrl = cleanBaseUrl(prof.baseUrl || DEFAULT_OPENAI_BASE);
+        }
+        var defaultPresetModel = (presetObj.recommendedModels && presetObj.recommendedModels[0]) || '';
+        settings.model = prof.model || defaultPresetModel;
+        prof.model = settings.model;
+
+        var oGroups = getModelGroupsForProvider('openai_compat');
+        isCustomModelMode = oGroups.all.length === 0 || oGroups.all.indexOf(cleanModelName(settings.model)) === -1;
+      }
+
+      persistSettings();
+      syncConnectionInputs();
+      setConnStatus('', '');
+    }
+
     document.querySelectorAll('#ai-provider-switch [data-ai-provider]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var nextProv = btn.getAttribute('data-ai-provider');
         if (nextProv !== 'gemini' && nextProv !== 'openai_compat') return;
-        var prevProv = settings.provider;
-        settings.provider = nextProv;
-        if (prevProv !== nextProv) {
-          if (nextProv === 'gemini') {
-            if (!settings.model) {
-              settings.model = DEFAULT_GEMINI_MODEL;
-            }
-            var gGroups = getModelGroupsForProvider('gemini');
-            isCustomModelMode = gGroups.all.indexOf(cleanModelName(settings.model)) === -1;
-          } else {
-            var oGroups = getModelGroupsForProvider('openai_compat');
-            if (oGroups.all.length === 0) {
-              if (settings.model === DEFAULT_GEMINI_MODEL) {
-                settings.model = '';
-              }
-              isCustomModelMode = true;
-            } else {
-              isCustomModelMode = oGroups.all.indexOf(cleanModelName(settings.model)) === -1;
-            }
-          }
-        }
-        persistSettings();
-        syncConnectionInputs();
-        setConnStatus('', '');
+        if (nextProv === settings.provider) return;
+        activateProfile(nextProv, settings.openaiPreset);
       });
     });
 
-    // 3. Base URL, API Key, Model Select / Custom Input, Remember Key
+    // 2B. Preset nhanh cho OpenAI-Compatible
+    document.querySelectorAll('#ai-openai-presets [data-ai-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var presetId = btn.getAttribute('data-ai-preset');
+        if (!OPENAI_PRESETS[presetId]) return;
+        activateProfile('openai_compat', presetId);
+        if (presetId === 'custom') {
+          var baseEl = document.getElementById('ai-baseurl-input');
+          if (baseEl) {
+            baseEl.focus();
+            baseEl.select();
+          }
+        }
+      });
+    });
+
+    // 3. Base URL, OpenRouter filter, API Key, Model Select / Custom Input, Remember Key
     var baseIn = document.getElementById('ai-baseurl-input');
     if (baseIn) {
       baseIn.addEventListener('input', function () {
         settings.baseUrl = cleanBaseUrl(baseIn.value);
+        ensureProfile(getActiveProfileKey()).baseUrl = settings.baseUrl;
+        var paidWrap = document.getElementById('ai-openrouter-paid-wrap');
+        if (paidWrap) {
+          var showOr = settings.provider === 'openai_compat' &&
+            (settings.openaiPreset === 'openrouter' || isOpenRouterBaseUrl(settings.baseUrl));
+          paidWrap.classList.toggle('is-hidden', !showOr);
+        }
         persistSettings();
+        updateConnectionBadgeAndDetails(false);
+      });
+    }
+
+    var paidChk = document.getElementById('ai-openrouter-show-paid');
+    if (paidChk) {
+      paidChk.addEventListener('change', function () {
+        settings.openRouterShowPaid = Boolean(paidChk.checked);
+        persistSettings();
+        var groups = getModelGroupsForProvider('openai_compat');
+        var curModel = cleanModelName(settings.model);
+        if (curModel && groups.all.indexOf(curModel) !== -1) {
+          isCustomModelMode = false;
+        }
+        refreshModelSelect();
+        var cached = loadedModelsCache[getActiveProfileKey()];
+        if (cached && cached.baseUrl === cleanBaseUrl(settings.baseUrl) && Array.isArray(cached.rawNames) && cached.rawNames.length > 0) {
+          var hiddenCount = Math.max(0, cached.rawNames.length - groups.all.length);
+          setConnStatus(
+            settings.openRouterShowPaid
+              ? ('Đang hiển thị toàn bộ ' + groups.all.length + ' model OpenRouter (bao gồm trả phí).')
+              : ('Đang lọc giữ ' + groups.all.length + ' model miễn phí (đã ẩn ' + hiddenCount + ' model trả phí).'),
+            'info'
+          );
+        }
       });
     }
 
     var keyIn = document.getElementById('ai-apikey-input');
     if (keyIn) {
       keyIn.addEventListener('input', function () {
-        ramApiKey = keyIn.value.trim();
+        setApiKey(keyIn.value);
         persistSettings();
         updateConnectionBadgeAndDetails(false);
       });
@@ -2387,10 +2741,17 @@
               }
               refreshModelSelect();
               updateConnectionBadgeAndDetails(false);
-              setConnStatus(
-                'Đã tải ' + allModels.length + ' model — bấm ô Tên Model để đổi',
-                'success'
-              );
+              if (organized.isOpenRouter && !settings.openRouterShowPaid) {
+                setConnStatus(
+                  'Đã tải ' + allModels.length + ' model miễn phí (đã ẩn ' + (organized.filteredOutPaid || 0) + ' model trả phí) — bấm ô Tên Model để đổi',
+                  'success'
+                );
+              } else {
+                setConnStatus(
+                  'Đã tải ' + allModels.length + ' model — bấm ô Tên Model để đổi',
+                  'success'
+                );
+              }
             }
           })
           .catch(function (err) {
@@ -2545,9 +2906,11 @@
     getSettingsPublic: function () {
       return {
         provider: settings.provider,
+        openaiPreset: settings.openaiPreset,
         baseUrl: settings.baseUrl,
         model: settings.model,
         rememberKey: settings.rememberKey,
+        openRouterShowPaid: settings.openRouterShowPaid,
         hasApiKey: Boolean(getApiKey())
       };
     }

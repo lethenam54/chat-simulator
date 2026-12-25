@@ -1505,8 +1505,20 @@
               </div>
 
               <div class="field-group is-hidden" id="ai-baseurl-wrap">
-                <label class="field-label" for="ai-baseurl-input">Base URL</label>
+                <label class="field-label">Preset nhanh</label>
+                <div class="chip-toggle-row ai-preset-row" id="ai-openai-presets" role="group" aria-label="Preset nhanh OpenAI-Compatible">
+                  <button type="button" class="chip-btn" data-ai-preset="groq">Groq</button>
+                  <button type="button" class="chip-btn" data-ai-preset="openrouter">OpenRouter (Miễn phí)</button>
+                  <button type="button" class="chip-btn" data-ai-preset="sambanova">SambaNova</button>
+                  <button type="button" class="chip-btn" data-ai-preset="cerebras">Cerebras</button>
+                  <button type="button" class="chip-btn" data-ai-preset="custom">Tự nhập Base URL</button>
+                </div>
+                <label class="field-label ai-baseurl-label" for="ai-baseurl-input">Base URL</label>
                 <input type="url" id="ai-baseurl-input" class="text-input" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1">
+                <label class="checkbox-inline ai-openrouter-filter is-hidden" id="ai-openrouter-paid-wrap">
+                  <input type="checkbox" id="ai-openrouter-show-paid">
+                  <span>Hiện cả model trả phí</span>
+                </label>
               </div>
 
               <div class="card-row">
